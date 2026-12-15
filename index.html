@@ -209,17 +209,23 @@ main{min-width:0}
 .rpm{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:70;display:grid;place-items:center;padding:14px}.rpm[hidden]{display:none}
 .rpbox{background:var(--bg);color:var(--ink);border-radius:16px;width:min(1120px,100%);max-height:94vh;overflow:auto;padding:18px 20px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .rph{display:flex;justify-content:space-between;align-items:center;gap:12px}.rph h2{font-size:26px}
-.rptable{min-height:380px}.rpt{font-weight:600;margin:10px 0 0}
+.rptable{min-height:380px}.rptable.many{min-height:440px}.rptable.many .rs{scale:.74}.rptable.many .rs.me{scale:.9}.rpt{font-weight:600;margin:10px 0 0}
 .optl{list-style:none;padding:0;margin:0 0 8px}.optl li{padding:4px 0}
 .nb{margin-left:auto;font-size:11px;font-weight:800;background:var(--red);color:#fff;border-radius:99px;padding:1px 8px;white-space:nowrap}.nb.done{background:rgba(127,127,127,.3);color:inherit}
 .stt td{vertical-align:top}.stt td:nth-child(2),.stt td:nth-child(3){white-space:nowrap}.stt td .note{font-size:12px;margin-top:2px}
 button.hbtn{min-height:34px;padding:4px 12px;font-size:14px}
 .spot .pot{color:#fff}
 @media(max-width:600px){.rptable{min-height:430px}}
+.tag.mist{display:inline;padding:2px 8px;margin:0;border:0;border-radius:999px}.tag.ng{background:#6b7280}
+.rvdrop{border:2px dashed var(--line);border-radius:14px;background:var(--panel);padding:14px 16px;margin:12px 0 18px}.rvdrop.over{border-color:var(--call)}
+.rvdrop label.btnl{cursor:pointer;position:relative;display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border-radius:12px;font-weight:700;background:var(--call);color:#fff;overflow:hidden}.rvdrop label.btnl.off{opacity:.45;cursor:default}.rvdrop input[type=file]{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}.rvdrop label.btnl:focus-within{outline:3px solid var(--red);outline-offset:2px}
+.rvdrop textarea{width:100%;font:14px ui-monospace,Consolas,monospace;padding:10px;border-radius:10px;border:1px solid var(--mut);background:var(--bg);color:var(--ink)}
+.rvpick{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.rvpick select{max-width:100%}
+#rvw h3{font-size:20px;margin:22px 0 8px}
 </style></head><body>
 <div class="shell">
 <aside class="side"><div class="brand"><h1><i>&spades;</i>Poker Lab</h1><p>Hold'em trainer with a live coach, drills and your own history.</p></div>
-<nav id="nav"><a href="#play"><i>&spades;</i>Play hands</a><a href="#ring"><i>&clubs;</i>Full table</a><a href="#cash"><i>&diams;</i>Cash game</a><a href="#preflop"><i>&hearts;</i>Preflop drill</a><a href="#odds"><i>%</i>Odds drill</a><a href="#spot"><i>&#9673;</i>Spot trainer</a><a href="#daily"><i>&#9733;</i>Daily puzzle<span class="nb" id="dbadge">new</span></a><a href="#study"><i>&#9998;</i>Study guide</a><a href="#history"><i>&#8634;</i>History</a><a href="#library"><i>&#10087;</i>Library</a></nav>
+<nav id="nav"><a href="#play"><i>&spades;</i>Play hands</a><a href="#ring"><i>&clubs;</i>Full table</a><a href="#cash"><i>&diams;</i>Cash game</a><a href="#preflop"><i>&hearts;</i>Preflop drill</a><a href="#odds"><i>%</i>Odds drill</a><a href="#spot"><i>&#9673;</i>Spot trainer</a><a href="#daily"><i>&#9733;</i>Daily puzzle<span class="nb" id="dbadge">new</span></a><a href="#review"><i>&#10004;</i>Review your session</a><a href="#study"><i>&#9998;</i>Study guide</a><a href="#history"><i>&#8634;</i>History</a><a href="#library"><i>&#10087;</i>Library</a></nav>
 <div class="sidefoot"><div class="lab">Theme</div><div class="skins" id="skins"></div><button id="snd" type="button"></button></div></aside>
 <main>
 <section class="view band" id="v-play"><div class="wrap"><div class="sbar" id="sbar"></div></div><div class="wrap pg">
@@ -239,6 +245,7 @@ button.hbtn{min-height:34px;padding:4px 12px;font-size:14px}
 <div><div class="rtable" id="ktbl"></div><div class="actions" id="kacts"></div><div class="rev" id="krev"></div></div>
 <aside class="coach" id="kcoach"></aside></div></section>
 
+<section class="view band" id="v-review"><div class="wrap" id="rvw"></div></section>
 <section class="view band" id="v-spot"><div class="wrap" id="spotw"></div></section>
 <section class="view band" id="v-daily"><div class="wrap" id="dailyw"></div></section>
 
@@ -618,7 +625,7 @@ const sel=document.getElementById('rsel');sel.innerHTML=SCN.map(s=>`<option valu
 document.getElementById('studySeats').innerHTML=seatMap('BTN',{UTG:{c:'',t:'Acts 1st'},HJ:{c:'',t:'Acts 2nd'},CO:{c:'',t:'Acts 3rd'},BTN:{c:'you',t:'Last after flop'},SB:{c:'',t:'Posts 0.5bb'},BB:{c:'',t:'Posts 1bb'}},'<b>Pot 1.5bb</b>before anyone acts');document.getElementById('srcnote').innerHTML=SRC.replace('<details','<details open');const draw=()=>{const s=SCN.find(x=>x.id===sel.value);document.getElementById('rleg').innerHTML=legH(s);document.getElementById('rgrid').innerHTML=gridH(s,'')};sel.onchange=draw;draw()}
 
 // ---------- saved progress ----------
-const P={sessions:[],cur:null,curT:null,curC:null,cash:null,mist:[],pre:{right:0,total:0,best:0,by:{}},odds:{right:0,total:0},read:[],ps:null,big:[],spot:{r:0,t:0,by:{}},daily:null};
+const P={sessions:[],cur:null,curT:null,curC:null,cash:null,mist:[],pre:{right:0,total:0,best:0,by:{}},odds:{right:0,total:0},read:[],ps:null,big:[],spot:{r:0,t:0,by:{}},daily:null,rs:[]};
 const HANDS={},SV={mode:'loading',db:null,uid:null,q:Promise.resolve(),dirty:new Set(),tm:null,err:false};
 const LSK='pokerlab-v1',MAXH=200,MAXM=200,MAXS=300;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -626,18 +633,19 @@ const r1=x=>Math.round(x*10)/10,sg=x=>(x>0?'+':'')+r1(x);
 const when=t=>new Date(t).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 function lsGet(){try{return JSON.parse(localStorage.getItem(LSK)||'null')}catch(e){return null}}
 function lsSet(o){try{localStorage.setItem(LSK,JSON.stringify(o));return true}catch(e){return false}}
-function profileBody(){return {v:1,sessions:P.sessions.slice(0,MAXS),cur:P.cur,curT:P.curT,curC:P.curC,cash:P.cash,mist:P.mist.slice(0,MAXM),pre:P.pre,odds:P.odds,read:P.read,ps:P.ps,big:P.big,spot:P.spot,daily:P.daily}}
+function profileBody(){return {v:1,sessions:P.sessions.slice(0,MAXS),cur:P.cur,curT:P.curT,curC:P.curC,cash:P.cash,mist:P.mist.slice(0,MAXM),pre:P.pre,odds:P.odds,read:P.read,ps:P.ps,big:P.big,spot:P.spot,daily:P.daily,rs:P.rs}}
 function applyProfile(d){if(!d||typeof d!=='object')return;P.sessions=Array.isArray(d.sessions)?d.sessions.map(s=>({...s})):[];P.cur=d.cur||null;P.curT=d.curT||null;P.curC=d.curC||null;P.cash=d.cash&&Array.isArray(d.cash.seats)?JSON.parse(JSON.stringify(d.cash)):null;P.mist=Array.isArray(d.mist)?d.mist.slice():[];
-P.pre=Object.assign({right:0,total:0,best:0},d.pre||{});P.pre.by=JSON.parse(JSON.stringify((d.pre&&d.pre.by)||{}));P.odds=Object.assign({right:0,total:0},d.odds||{});P.read=Array.isArray(d.read)?d.read.slice():[];P.ps=d.ps?JSON.parse(JSON.stringify(d.ps)):P.ps;P.big=Array.isArray(d.big)?d.big.slice():P.big;P.spot=Object.assign({r:0,t:0,by:{}},d.spot||P.spot);P.daily=d.daily?JSON.parse(JSON.stringify(d.daily)):P.daily}
+P.pre=Object.assign({right:0,total:0,best:0},d.pre||{});P.pre.by=JSON.parse(JSON.stringify((d.pre&&d.pre.by)||{}));P.odds=Object.assign({right:0,total:0},d.odds||{});P.read=Array.isArray(d.read)?d.read.slice():[];P.ps=d.ps?JSON.parse(JSON.stringify(d.ps)):P.ps;P.big=Array.isArray(d.big)?d.big.slice():P.big;P.spot=Object.assign({r:0,t:0,by:{}},d.spot||P.spot);P.rs=Array.isArray(d.rs)?JSON.parse(JSON.stringify(d.rs)):P.rs;P.daily=d.daily?JSON.parse(JSON.stringify(d.daily)):P.daily}
 function syncDrills(){PD.right=P.pre.right||0;PD.total=P.pre.total||0;PD.best=P.pre.best||0;OD.right=P.odds.right||0;OD.total=P.odds.total||0}
 function save(k){SV.dirty.add(k);clearTimeout(SV.tm);SV.tm=setTimeout(flush,600)}
 function flush(){if(SV.mode==='loading')return;const keys=[...SV.dirty];SV.dirty.clear();
-if(SV.mode==='db'){const col=SV.db.collection('data/users/'+SV.uid);for(const k of keys){SV.q=SV.q.then(()=>k==='profile'?col.doc('profile').set(profileBody()):col.doc('s_'+k).set({id:k,hands:HANDS[k]||[]})).then(()=>{if(SV.err){SV.err=false;saveNotes()}}).catch(()=>{SV.err=true;saveNotes()})}}
-else if(SV.mode==='local'){const o=profileBody();o.hands={};for(const s of o.sessions)if(HANDS[s.id])o.hands[s.id]=HANDS[s.id];if(!lsSet(o)){SV.err=true;saveNotes()}}}
+if(SV.mode==='db'){const col=SV.db.collection('data/users/'+SV.uid);for(const k of keys){if(/^r\d/.test(k)){const H=(HANDS[k]||[]).slice(),m=Math.max(1,Math.ceil(H.length/100),RSP[k]||0);for(let i=0;i<m;i++)SV.q=SV.q.then(()=>col.doc('s_'+k+(i?'_'+i:'')).set({id:k,hands:H.slice(i*100,i*100+100)})).catch(()=>{SV.err=true;saveNotes()});continue}SV.q=SV.q.then(()=>k==='profile'?col.doc('profile').set(profileBody()):col.doc('s_'+k).set({id:k,hands:HANDS[k]||[]})).then(()=>{if(SV.err){SV.err=false;saveNotes()}}).catch(()=>{SV.err=true;saveNotes()})}}
+else if(SV.mode==='local'){const o=profileBody();o.hands={};for(const s of o.sessions.concat(P.rs))if(HANDS[s.id])o.hands[s.id]=HANDS[s.id];if(!lsSet(o)){SV.err=true;saveNotes()}}}
 function saveNote(){return SV.err?'Could not save the last change. Your progress on this page is still here.':SV.mode==='db'?'Progress is saved to your Claude account.':SV.mode==='local'?'Progress is saved in this browser.':SV.mode==='loading'?'Loading your saved progress…':'Progress is not saved in this view: it resets when the page closes.'}
 function saveNotes(){renderSbar();const v=location.hash.slice(1);if(v==='history')renderHist();if(v==='preflop')renderPmist()}
 const tmo=ms=>new Promise(r=>setTimeout(()=>r(null),ms));
 async function loadHands(id){if(HANDS[id])return;if(SV.mode!=='db'){HANDS[id]=[];return}
+if(/^r\d/.test(id)){const s=P.rs.find(z=>z.id===id),L=[];try{for(let i=0;i<(s&&s.parts||1);i++){const sn=await Promise.race([SV.db.collection('data/users/'+SV.uid).doc('s_'+id+(i?'_'+i:'')).get(),tmo(10000)]);if(!sn||!sn.exists)return;L.push(...sn.data().hands)}if(!HANDS[id])HANDS[id]=L}catch(e){}return}
 try{const sn=await Promise.race([SV.db.collection('data/users/'+SV.uid).doc('s_'+id).get(),tmo(10000)]);HANDS[id]=sn&&sn.exists&&Array.isArray(sn.data().hands)?sn.data().hands.slice():(HANDS[id]||[])}catch(e){HANDS[id]=HANDS[id]||[]}}
 async function initSave(){let ls=false;try{localStorage.setItem(LSK+'-t','1');localStorage.removeItem(LSK+'-t');ls=true}catch(e){}
 let loaded=null,fromLocal=false;
@@ -654,10 +662,10 @@ P.pre.right+=mP.right;P.pre.total+=mP.total;P.pre.best=Math.max(P.pre.best,mP.be
 P.odds.right+=mO.right;P.odds.total+=mO.total;P.read=[...new Set(P.read.concat(mR))];
 if(P.cur&&!mC)await loadHands(P.cur);if(P.curT&&!mCT)await loadHands(P.curT);if(P.curC&&!mCC)await loadHands(P.curC);
 syncDrills();
-if(SV.mode==='db'&&fromLocal){for(const s of P.sessions)if(HANDS[s.id])SV.dirty.add(s.id);SV.dirty.add('profile')}
+if(SV.mode==='db'&&fromLocal){for(const s of P.sessions.concat(P.rs))if(HANDS[s.id])SV.dirty.add(s.id);SV.dirty.add('profile')}
 if(mS.length||mM.length||mP.total||mO.total||mR.length){SV.dirty.add('profile');mS.forEach(s=>SV.dirty.add(s.id))}
 flush();refreshAll()}
-function refreshAll(){render();const o=T;for(const m of ['fixed','cash'])if(TG[m]){T=TG[m];tRender()}T=o;if(location.hash==='#cash'&&!TG.cash)tNew('cash');else if(location.hash==='#cash')T=TG.cash;renderSbar();if(PD.s)renderPre();const v=location.hash.slice(1);if(v==='odds'&&OD.hole)renderOdds();if(v==='history')renderHist();if(v==='library')renderLib();if(v==='spot')renderSpotV();if(v==='daily')renderDaily();dailyBadge()}
+function refreshAll(){render();const o=T;for(const m of ['fixed','cash'])if(TG[m]){T=TG[m];tRender()}T=o;if(location.hash==='#cash'&&!TG.cash)tNew('cash');else if(location.hash==='#cash')T=TG.cash;renderSbar();if(PD.s)renderPre();const v=location.hash.slice(1);if(v==='odds'&&OD.hole)renderOdds();if(v==='history')renderHist();if(v==='library')renderLib();if(v==='spot')renderSpotV();if(v==='daily')renderDaily();if(v==='review')renderReview();dailyBadge()}
 
 // ---------- sessions ----------
 function curS(){return P.sessions.find(s=>s.id===P.cur)||null}
@@ -971,7 +979,7 @@ if(pre){if(o.t==='fold')L=evc!=null?Math.max(.3,evc):.35;else if(o.t==='call')L=
 else if(tc>0){if(o.t==='fold')L=Math.max(.1,evc);else if(o.t==='call')L=Math.max(.1,-evc);else L=Math.max(.2,Math.max(0,-evc)+extra*(1-eq)*.5)}
 else{if(o.t==='check')L=Math.max(.1,(eq-.5)*pt*.5);else L=Math.max(.2,extra*.35*(c.n||1))}
 return Math.round(Math.min(L,100)*10)/10}
-function gradeOf(k,e){if(e==null)return k==='leak'?['leak','Leak']:k==='good'?['good','Good']:['ok','Okay'];if(k==='good')return ['best','Best'];if(k==='ok')return ['fine','Fine'];return e<1?['inacc','Inaccuracy']:e<4?['mist','Mistake']:['blun','Blunder']}
+function gradeOf(k,e){if(k==='ng')return ['ng','Not graded'];if(e==null)return k==='leak'?['leak','Leak']:k==='good'?['good','Good']:['ok','Okay'];if(k==='good')return ['best','Best'];if(k==='ok')return ['fine','Fine'];return e<1?['inacc','Inaccuracy']:e<4?['mist','Mistake']:['blun','Blunder']}
 function gradeTag(k,e){const [c,l]=gradeOf(k,e);return '<span class="tag '+c+'">'+l+(e!=null&&e>=.1&&k==='leak'?' −'+r1(e)+'bb':'')+'</span>'}
 function gradeAll(opts,c,judgeFn,pre,cur){return opts.map(x=>{const [k,m]=judgeFn(x,c);return [x.l,k,lossOf(x,c,k,pre,cur),String(m||'').slice(0,220)]})}
 function decX(gs,i,c,ai){return {o:gs.map(g=>[g[0],g[1],g[2]]),ms:gs.map(g=>g[3]),ci:i,adv:c.adv||'',w:String(c.why||'').slice(0,420),ai}}
@@ -989,7 +997,8 @@ if(f.sf&&lastR===0){let bet=false;for(const x of fl){if(x[0]===0){if(!bet){f.cbo
 if(f.sf&&lastR>0){const j=fl.findIndex(x=>x[1]==='raise');if(j>=0&&fl[j][0]===lastR){const h=fl.slice(j+1).find(x=>x[0]===0);if(h){f.fco=1;if(h[1]==='fold')f.fc=1}}}
 f.sd=f.sf&&R.sd.length>1&&R.sd.includes(0)?1:0;f.wsd=f.sd&&R.w.includes(0)?1:0;return f}
 const SK=['v','r','t3o','t3','cbo','cb','fco','fc','sf','sd','wsd'];
-function statsAdd(mode,R,net){if(!R)return;P.ps=P.ps||{};const A=P.ps[mode]=P.ps[mode]||{h:0,pos:{}};const f=handStats(R,net);A.h++;SK.forEach(k=>A[k]=(A[k]||0)+(f[k]?1:0));const p=A.pos[f.pos]=A.pos[f.pos]||[0,0];p[0]++;p[1]=r1(p[1]+net)}
+function statsAdd(mode,R,net){if(!R)return;P.ps=P.ps||{};statsInto(P.ps[mode]=P.ps[mode]||{h:0,pos:{}},R,net)}
+function statsInto(A,R,net){const f=handStats(R,net);A.h++;SK.forEach(k=>A[k]=(A[k]||0)+(f[k]?1:0));const p=A.pos[f.pos]=A.pos[f.pos]||[0,0];p[0]++;p[1]=r1(p[1]+net)}
 const STATDEF=[
 ['VPIP','v','h','How often you put money in before the flop (calls and raises, not blinds)',{six:[22,28],hu:[60,85]},'Too tight: you fold too many playable hands.','Too loose: you play too many weak hands.'],
 ['PFR','r','h','How often you raise before the flop',{six:[17,23],hu:[45,75]},'Too passive: raise more of the hands you play.','Very aggressive: check your raises are not junk.'],
@@ -998,8 +1007,9 @@ const STATDEF=[
 ['Fold to c-bet','fc','fco','How often you fold to a flop bet from the preflop raiser',{six:[35,50],hu:[30,45]},'You call c-bets a lot: make sure you have the price.','You fold too often to c-bets and get run over.'],
 ['Went to showdown','sd','sf','Of the flops you saw, how often you reached showdown',{six:[25,32],hu:[30,40]},'You fold too early in hands.','You call down too much: calling stations lose long term.'],
 ['Won at showdown','wsd','sd','Of your showdowns, how often you won',{six:[50,56],hu:[48,56]},'You lose too many showdowns: you call down too light.','You win most showdowns: you may be folding too often earlier.']];
-function statsH(mode){const A=P.ps&&P.ps[mode];if(!A||!A.h)return '<p class="note">No hands tracked here yet. Stats count every hand from now on.</p>';
-const rows=STATDEF.map(([nm,k,dk,ex,tg,lo,hi])=>{const n=A[dk==='h'?'h':dk]||0,v=n?(A[k]||0)/n*100:null,[a,b]=tg[mode];const ok=v==null?null:v>=a&&v<=b,msg=v==null?'Not enough spots yet':ok?'In the healthy range.':v<a?lo:hi;
+function statsH(mode){return statsHA(P.ps&&P.ps[mode],mode)}
+function statsHA(A,mode){if(!A||!A.h)return '<p class="note">No hands tracked here yet. Stats count every hand from now on.</p>';
+const rows=STATDEF.map(([nm,k,dk,ex,tg,lo,hi])=>{const n=A[dk==='h'?'h':dk]||0,v=n?(A[k]||0)/n*100:null,[a,b]=tg[mode];const ok=v==null||n<15?null:v>=a&&v<=b,msg=ok==null?'Not enough spots yet':ok?'In the healthy range.':v<a?lo:hi;
 return '<tr><td><b>'+nm+'</b><div class="note">'+ex+'</div></td><td class="'+(ok==null?'':ok?'pos':'neg')+'"><b>'+(v==null?'–':Math.round(v)+'%')+'</b><div class="note">'+n+' spot'+(n===1?'':'s')+'</div></td><td>'+a+'–'+b+'%</td><td style="text-align:left">'+msg+'</td></tr>'}).join('');
 const P2=Object.entries(A.pos).sort((x,y)=>['UTG','HJ','CO','BTN','SB','BB'].indexOf(x[0])-['UTG','HJ','CO','BTN','SB','BB'].indexOf(y[0]));
 return '<p class="note">From '+A.h+' tracked hand'+(A.h===1?'':'s')+'. Stats settle after a few hundred hands; under 100, treat them as a rough guide. Healthy ranges are typical for winning low-stakes players.</p><div class="scroll"><table class="stt"><thead><tr><th>Stat</th><th>You</th><th>Healthy</th><th style="text-align:left">What it means</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
@@ -1007,7 +1017,7 @@ return '<p class="note">From '+A.h+' tracked hand'+(A.h===1?'':'s')+'. Stats set
 
 // ---------- replays ----------
 const RP={el:null,R:null,step:0,all:false,sid:null,hi:0,x:null,d:null,retry:null,pick:null};
-function rpState(R,upto){const n=R.n.length,stk=R.st.slice(),bet=Array(n).fill(0),fold=Array(n).fill(false),la=Array(n).fill('');let pot=0,street=0,cur=0,txt='';
+function rpState(R,upto){const n=R.n.length,stk=R.st.slice(),bet=Array(n).fill(0),fold=Array(n).fill(false),la=Array(n).fill('');let pot=R.dead||0,street=0,cur=0,txt='';
 const close=()=>{const s=bet.slice().sort((a,b)=>b-a);if(s[0]>(s[1]||0)){const i=bet.indexOf(s[0]);stk[i]+=s[0]-(s[1]||0);bet[i]=s[1]||0}pot+=bet.reduce((a,b)=>a+b,0);bet.fill(0);cur=0;la.forEach((x,i)=>{if(!fold[i]&&!/all-in/.test(x))la[i]=''})};
 for(let j=0;j<upto&&j<R.a.length;j++){const [s,t,b,sk,st]=R.a[j];if(st>street){close();street=st}const prev=bet[s];bet[s]=b;stk[s]=sk;const nm=R.n[s],v=s===0?'':'s';
 if(t==='post'){la[s]=(b<1?'Small blind ':'Big blind ')+fmt(b);txt=nm+' post'+v+' the '+(b<1?'small':'big')+' blind'}
@@ -1017,15 +1027,17 @@ else if(t==='call'){la[s]='Call '+fmt(b);txt=nm+' call'+v+' '+fmt(b-prev)}
 else{const wb=cur===0;la[s]=(wb?'Bet ':'Raise to ')+fmt(b);txt=nm+' '+(wb?'bet'+v:'raise'+v+' to')+' '+fmt(b)}
 if(b>cur)cur=b;if(sk<=0&&t!=='fold'&&t!=='check')la[s]+=' (all-in)'}
 const end=upto>=R.a.length;if(end){close();street=Math.max(street,R.b.length>=5?3:R.b.length===4?2:R.b.length===3?1:0);txt=(txt?txt+'. ':'')+(R.r||'')}
+else if(upto>0&&R.a[upto][4]>street){close();street=R.a[upto][4];txt+='. '+['','Flop','Turn','River'][street]+' is dealt'}
 return {stk,bet,fold,la,pot,street,board:R.b.slice(0,[0,3,4,5][street]),txt,end}}
+const R0=R=>R.np||2,rpPos=n=>n===2?[[50,84],[50,16]]:n===6?SPOS:[...Array(n).keys()].map(i=>[50-39*Math.sin(2*Math.PI*i/n),49+37*Math.cos(2*Math.PI*i/n)]);
 async function openRp(sid,hi,di){await loadHands(sid);const x=(HANDS[sid]||[])[hi];if(!x||!x.rp)return;
-RP.sid=sid;RP.hi=hi;RP.x=x;RP.R=x.rp;RP.all=false;RP.retry=null;RP.pick=null;RP.step=2;
+RP.sid=sid;RP.hi=hi;RP.x=x;RP.R=x.rp;RP.all=false;RP.retry=null;RP.pick=null;RP.step=R0(x.rp);
 if(di!=null&&x.d[di]&&x.d[di][5]){RP.step=x.d[di][5].ai;RP.retry=di}
 if(!RP.el){RP.el=document.createElement('div');RP.el.className='rpm';RP.el.setAttribute('role','dialog');RP.el.setAttribute('aria-modal','true');RP.el.onclick=e=>{if(e.target===RP.el)closeRp()};document.body.appendChild(RP.el)}
 RP.el.hidden=false;rpRender();RP.el.querySelector('.rpx').focus()}
 function closeRp(){if(RP.el)RP.el.hidden=true;RP.R=null}
 function rpDecAt(step){return RP.x.d.findIndex(d=>d[5]&&d[5].ai===step)}
-function rpRender(){const R=RP.R,x=RP.x,n=R.n.length,inRetry=RP.retry!=null,upto=RP.step,S0=rpState(R,upto),hu=n===2,POS=hu?[[50,84],[50,16]]:SPOS;
+function rpRender(){const R=RP.R,x=RP.x,n=R.n.length,inRetry=RP.retry!=null,upto=RP.step,S0=rpState(R,upto),POS=rpPos(n);
 let t='<div class="rfelt"></div><div class="rmid"><div class="cards">'+[0,1,2,3,4].map(i=>cardH(S0.board[i]??null)).join('')+'</div><div class="pot">Pot '+fmt(S0.pot+S0.bet.reduce((a,b)=>a+b,0))+'</div></div>';
 for(let i=0;i<n;i++){const [px,py]=POS[i],show=i===0||RP.all||(S0.end&&R.sd.includes(i)),win=S0.end&&R.w.includes(i);
 t+='<div class="rs'+(S0.fold[i]?' fold':'')+(i===0?' me':'')+(win?' win':'')+'" style="left:'+px+'%;top:'+py+'%">'+(R.pos[i]==='BTN'?'<i class="dbtn">D</i>':'')+'<div class="rn"><b>'+esc(R.n[i])+'</b><span class="pt">'+R.pos[i]+'</span></div><div class="cards">'+(S0.fold[i]&&i&&!RP.all?'':R.h[i].map(c=>cardH(show?c:-1)).join(''))+'</div><div class="rst">'+fmt(S0.stk[i])+'</div><div class="rla">'+esc(S0.la[i])+'</div></div>';
@@ -1035,14 +1047,14 @@ if(inRetry){const d=x.d[RP.retry],X=d[5];
 if(RP.pick==null)side='<h3>Retry this spot</h3><p>'+esc(d[0])+'. What do you do?</p><div class="actions">'+X.o.map((o,i)=>'<button class="'+(/^Fold/.test(o[0])?'fold':/^(Call|Check)/.test(o[0])?'call':'raise')+'" data-pk="'+i+'"><kbd>'+(i+1)+'</kbd>'+esc(o[0])+'</button>').join('')+'</div>';
 else{const p=X.o[RP.pick],b=bestIdx(X.o);side='<h3>'+(p[1]==='good'?'Correct':'Your answer')+': '+esc(p[0])+'</h3><p>'+gradeTag(p[1],p[2])+' '+esc(X.ms?X.ms[RP.pick]:'')+'</p>'+(RP.pick!==b?'<p><b>Best: '+esc(X.o[b][0])+'.</b> '+esc(X.ms?X.ms[b]:'')+'</p>':'')+'<p class="note">At the table you chose <b>'+esc(X.o[X.ci][0])+'</b> ('+gradeOf(X.o[X.ci][1],X.o[X.ci][2])[1]+').</p>'+(X.w?'<p class="whyp"><b>Coach:</b> '+esc(X.adv)+' '+esc(X.w)+'</p>':'')+
 '<h4 style="margin:10px 0 4px">Every option</h4><ul class="optl">'+X.o.map(o=>'<li>'+gradeTag(o[1],o[2])+' '+esc(o[0])+'</li>').join('')+'</ul><div class="actions"><button data-rr>Try again</button><button class="go" data-rc>Watch the rest of the hand</button></div>'}}
-else if(dd)side='<h3>Your decision</h3><p>'+gradeTag(dd[2],dd[4])+' <b>'+esc(dd[1])+'.</b> '+esc(dd[3])+'</p>'+(dd[5]?'<div class="actions"><button class="go" data-rt="'+di+'">Retry this spot</button></div>':'');
-const nd=x.d.filter(d=>d[5]).length;
+else if(dd)side='<h3>Your decision</h3><p>'+gradeTag(dd[2],dd[4])+' <b>'+esc(dd[1])+'.</b> '+esc(dd[3])+'</p>'+(dd[5]&&dd[5].adv?'<p class="whyp"><b>Coach:</b> '+esc(dd[5].adv)+' '+esc(dd[5].w)+'</p>':'')+(dd[5]&&dd[5].o?'<div class="actions"><button class="go" data-rt="'+di+'">Retry this spot</button></div>':'');
+const nd=x.d.filter(d=>d[5]&&d[5].o).length,dl=x.d.filter(d=>d[5]).length?'<h3>Your decisions</h3><ul class="optl">'+x.d.map(d=>d[5]?'<li><button class="hbtn" data-jp="'+d[5].ai+'">'+gradeTag(d[2],d[4])+' '+esc(d[0])+': '+esc(d[1])+'</button></li>':'').join('')+'</ul><p class="note">Pick one to jump to that moment.</p>':'';
 RP.el.innerHTML='<div class="rpbox"><div class="rph"><h2>Hand replay</h2><button class="rpx" aria-label="Close replay">Close</button></div><p class="note">'+esc(R.pos[0])+' · '+when(x.t)+(nd?' · '+nd+' decision'+(nd===1?'':'s')+' you can retry':'')+'</p>'+
-'<div class="pg rpg"><div><div class="rtable rptable">'+t+'</div><p class="rpt" aria-live="polite">'+esc(S0.txt||'Blinds are posted.')+'</p>'+
-(inRetry?'':'<div class="actions"><button data-st="0" aria-label="Start">⏮</button><button data-st="-1" aria-label="Back">◀ Back</button><button class="go" data-st="1" aria-label="Next">Next ▶</button><button data-st="9" aria-label="End">⏭</button><label style="display:flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" data-all style="min-height:0;width:18px;height:18px"'+(RP.all?' checked':'')+'> Show all cards</label></div><p class="note">Keys: ← and → step through the hand, Esc closes.</p>')+'</div><div class="coach">'+(side||'<p class="note">Step through the hand. When it reaches one of your decisions, you can see how it was graded and retry it.</p><p class="note">'+esc(R.r||'')+'</p>')+'</div></div></div>';
+'<div class="pg rpg"><div><div class="rtable rptable'+(n>6?' many':'')+'">'+t+'</div><p class="rpt" aria-live="polite">'+esc(S0.txt||'Blinds are posted.')+'</p>'+
+(inRetry?'':'<div class="actions"><button data-st="0" aria-label="Start">⏮</button><button data-st="-1" aria-label="Back">◀ Back</button><button class="go" data-st="1" aria-label="Next">Next ▶</button><button data-st="9" aria-label="End">⏭</button><label style="display:flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" data-all style="min-height:0;width:18px;height:18px"'+(RP.all?' checked':'')+'> Show all cards</label></div><p class="note">Keys: ← and → step through the hand, Esc closes.</p>')+'</div><div class="coach">'+(side||dl+'<p class="note">Step through the hand. When it reaches one of your decisions, you can see how it was graded and retry it.</p><p class="note">'+esc(R.r||'')+'</p>')+'</div></div></div>';
 const E=RP.el;E.querySelector('.rpx').onclick=closeRp;
-E.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const v=+b.dataset.st,L=R.a.length;RP.step=v===0?2:v===9?L:Math.max(2,Math.min(L,RP.step+v));rpRender()});
-const al=E.querySelector('[data-all]');if(al)al.onchange=()=>{RP.all=al.checked;rpRender()};
+E.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const v=+b.dataset.st,L=R.a.length;RP.step=v===0?R0(R):v===9?L:Math.max(R0(R),Math.min(L,RP.step+v));rpRender()});
+E.querySelectorAll('[data-jp]').forEach(b=>b.onclick=()=>{RP.step=+b.dataset.jp;rpRender()});const al=E.querySelector('[data-all]');if(al)al.onchange=()=>{RP.all=al.checked;rpRender()};
 E.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{RP.pick=+b.dataset.pk;rpRender()});
 const rt=E.querySelector('[data-rt]');if(rt)rt.onclick=()=>{RP.retry=+rt.dataset.rt;RP.pick=null;rpRender()};
 const rr=E.querySelector('[data-rr]');if(rr)rr.onclick=()=>{RP.pick=null;rpRender()};
@@ -1114,6 +1126,132 @@ el.innerHTML='<h2 style="font-size:28px;margin-bottom:6px">Daily puzzle</h2><p c
 el.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{if(D.a!=null)return;D.a=+b.dataset.pk;const ok=D.p.o[D.a][1]==='good';D.st=D.last===yest?(D.st||0)+1:1;D.last=key;D.best=Math.max(D.best||0,D.st);D.n=(D.n||0)+1;if(ok)D.ok=(D.ok||0)+1;save('profile');renderDaily();dailyBadge()})}
 function dailyBadge(){const b=document.getElementById('dbadge');if(!b)return;const D=P.daily,key=dkey(),yest=dkey(new Date(Date.now()-864e5));const done=D&&D.d===key&&D.a!=null,st=D&&(D.last===key||D.last===yest)?D.st:0;b.textContent=done?'✓ '+st:st?String(st):'new';b.title=done?'Done today. Streak: '+st+' day'+(st===1?'':'s'):st?'Streak: '+st+' day'+(st===1?'':'s')+'. Solve today to keep it.':'Today\'s puzzle is waiting';b.className='nb'+(done?' done':'')}
 
+// ---------- review your session: PokerStars hand history import ----------
+const hhN=s=>parseFloat(String(s).replace(/,/g,'')),hhCard=c=>R.indexOf(c[0])*4+'shdc'.indexOf(c[1]),hhCards=s=>s.trim().split(/\s+/).map(hhCard);
+function hhSplit(txt){return txt.replace(/\r/g,'').replace(/\uFEFF/g,'').split(/^(?=[A-Za-z][A-Za-z .]* (?:Hand|Game) #\d+)/m).filter(x=>/^[A-Za-z][A-Za-z .]* (?:Hand|Game) #\d+/.test(x))}
+function hhTime(hd){const m=hd.match(/(\d{4})\/(\d+)\/(\d+) (\d+):(\d+):(\d+)(?: ([A-Z]+))?/);if(!m)return Date.now();const off={ET:5,CET:-1,CEST:-2,EET:-2,BST:-1}[m[7]]||0;return Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6])+off*36e5}
+// soft range reading: real players leave the charts, so off-chart hands get a small weight instead of none
+const HHW={raise:{raise:1,call:.25,check:.15,fold:.04},call:{raise:.35,call:1,check:.5,fold:.12},check:{raise:.2,call:1,check:1,fold:1}};
+function hhNarrow(s,t){const W=T.p[s].W,x=tCtx(s);
+if(T.street===0){const memo={};for(let i=0;i<1326;i++){if(!W[i])continue;const c=ACLS[i];if(memo[c]==null){const ch=tPre(c,x);memo[c]=t==='call'&&x.nr===0?(ch==='raise'?.4:c[0]===c[1]||c[2]==='s'?.5:.08):HHW[t][ch]}W[i]*=memo[c]}return}
+const pt=tPot(),px={toCall:x.toCall,fr:x.toCall/Math.max(1,pt-x.toCall),canR:tCanR(T.p[s],x.toCall),n:tAlive().length-1},b=T.board;
+for(let i=0;i<1326;i++){if(!W[i])continue;const p=ALLC[i];if(b.includes(p[0])||b.includes(p[1])){W[i]=0;continue}W[i]*=Math.max(.03,tPost(classify(p,b),px)[t]||0)}}
+function hhParse(part){const L=part.split('\n').map(s=>s.trimEnd()),hd=L[0],id=hd.match(/#(\d+)/)[1];
+if(!/Hold'em No Limit/.test(hd))return {skip:'game'};
+const bl=hd.slice(hd.indexOf('No Limit')).match(/\(([^\d()]*)([\d.,]+)\/[^\d()]*([\d.,]+)(?:\s*([A-Z]{3}))?\)/),tb=part.match(/^Table '(.+)' (\d+)-max.*Seat #(\d+) is the button/m),de=part.match(/^Dealt to (.+) \[(\w\w \w\w)\]/m);
+if(!bl||!tb)return {skip:'bad'};if(!de)return {skip:'hero'};
+const tm=hd.match(/Tournament #(\d+)/),bb=hhN(bl[3]),btnSeat=+tb[3],hero=de[1],hole=hhCards(de[2]),r=x=>Math.round(x/bb*100)/100;
+let seats=[];for(const l of L){if(/^\*\*\* HOLE/.test(l))break;const m=l.match(/^Seat (\d+): (.+) \([^\d]*([\d.,]+) in chips/);if(m)seats.push({no:+m[1],n:m[2],st:hhN(m[3])})}
+const byLen=seats.map(s=>s.n).sort((a,b)=>b.length-a.length),who=l=>byLen.find(n=>l.startsWith(n+': '));
+const first={},posts=[];let pre=true;for(const l of L){if(/^\*\*\* SUMMARY/.test(l))break;if(/^\*\*\* HOLE/.test(l)){pre=false;continue}const n=who(l);if(!n)continue;const a=l.slice(n.length+2);if(/^posts/.test(a)){posts.push([n,a]);continue}if(!pre&&!first[n]&&/^(folds|checks|calls|bets|raises)/.test(a))first[n]=a.split(' ')[0]}
+const inn=new Set([hero,...Object.keys(first),...posts.map(p=>p[0])]);seats=seats.filter(s=>inn.has(s.n)).sort((a,b)=>a.no-b.no);
+const n=seats.length;if(n<2||!seats.some(s=>s.n===hero))return {skip:'bad'};
+const cw=seats.filter(s=>s.no>btnSeat).concat(seats.filter(s=>s.no<=btnSeat)).map(s=>s.n);
+const sb=(posts.find(p=>/^posts small blind/.test(p[1]))||[])[0],bbP=posts.filter(p=>/^posts (big blind|small & big)/.test(p[1])).map(p=>p[0]);
+const from=sb?cw.indexOf(sb)+1:0;let bbn=null;for(let k=0;k<n;k++){const c=cw[(from+k)%n];if(bbP.includes(c)&&c!==sb){bbn=c;break}}if(!bbn)return {skip:'bad'};
+const bi=cw.indexOf(bbn),ord=[];for(let k=1;k<=n;k++)ord.push(cw[(bi+k)%n]);
+const lab={};lab[bbn]='BB';if(n===2)lab[ord[0]]='BTN';else{if(sb)lab[sb]='SB';const rest=ord.filter(x=>!lab[x]),q=rest.length;rest.forEach((x,i)=>{const back=q-1-i;lab[x]=['BTN','CO','HJ'][back]||(i===0?'UTG':'UTG+'+i)})}
+// place everyone on a 6-seat table the coach understands
+const key={},front=ord.filter(x=>/^UTG/.test(lab[x]));let ok=true;Object.keys(lab).forEach(x=>{if(!/^UTG/.test(lab[x]))key[x]=lab[x].toLowerCase()});
+if(front.length){const s=front.includes(hero)?hero:front.find(x=>first[x]!=='folds')||front[0];key[s]='utg';if(front.some(x=>x!==s&&first[x]!=='folds'))ok=false}
+if(!key[hero])ok=false;
+const hk=key[hero]||'utg',G={mode:'ps',btn:(6-TP.indexOf(hk))%6,board:[],pot:0,street:0,cur:1,minR:1,nr:0,opener:-1,limpers:0,callers:0,over:false,p:[]};
+const gi={};for(const x in key)gi[x]=(G.btn+TP.indexOf(key[x]))%6;
+const stk={},bet={};seats.forEach(s=>{stk[s.n]=s.st;bet[s.n]=0});
+for(let i=0;i<6;i++){const x=Object.keys(gi).find(z=>gi[z]===i);G.p.push({i,n:x||'',hero:i===0,stack:x?r(stk[x]):0,start:x?r(stk[x]):0,tot:0,bet:0,hole:i?[-1,-1]:hole,folded:!x,allin:false,acted:false,vol:false,W:new Float64Array(1326).fill(1),la:''})}
+let dead=0,street=0,board=[],show=false,second=false,summ=false,np=0,cash=null,sbSeen=false;const ev=[],dec=[],won={},cards={};cards[hero]=hole;
+const sync=x=>{if(gi[x]==null)return;const q=G.p[gi[x]];q.stack=r(Math.max(0,stk[x]));q.bet=r(bet[x]);q.allin=!q.folded&&stk[x]<.005};
+for(const l of L.slice(1)){
+const sm=l.match(/^\*\*\* (?:(FIRST|SECOND) )?(FLOP|TURN|RIVER|SHOW ?DOWN|SUMMARY)/);
+if(sm){if(sm[2]==='SUMMARY'){summ=true;continue}if(/^SHOW/.test(sm[2])){show=true;continue}if(sm[1]==='SECOND'){second=true;continue}
+const bs=[...l.matchAll(/\[([^\]]+)\]/g)].map(m=>m[1]);board=hhCards(bs.join(' '));street={FLOP:1,TURN:2,RIVER:3}[sm[2]];seats.forEach(s=>bet[s.n]=0);
+G.pot=r(dead+seats.reduce((a,s)=>a+s.st-stk[s.n],0)-dead);G.street=street;G.board=board.slice();G.cur=0;G.minR=1;G.p.forEach(q=>{q.bet=0;q.acted=false;if(!q.folded&&!q.allin)q.la=''});continue}
+if(summ){const m=l.match(/^Seat (\d+): .*(?:showed|mucked) \[(\w\w \w\w)\]/);if(m){const s=seats.find(z=>z.no===+m[1]);if(s)cards[s.n]=hhCards(m[2])}continue}
+let m=l.match(/^Uncalled bet \([^\d]*([\d.,]+)\) returned to (.+)$/);if(m){const x=m[2].trim();if(x in stk)stk[x]+=hhN(m[1]);continue}
+const cn=byLen.find(z=>l.startsWith(z+' collected '));if(cn&&cn in stk){const a=hhN(l.slice(cn.length+11).match(/([\d.,]*\d)/)[1]);won[cn]=(won[cn]||0)+a;continue}
+const x=who(l);if(!x||!(x in stk))continue;const a=l.slice(x.length+2),am=[...a.matchAll(/(\d[\d.,]*)/g)].map(z=>hhN(z[1].replace(/\.$/,'')));
+if(/^shows \[/.test(a)){const c=a.match(/\[(\w\w \w\w)\]/);if(c)cards[x]=hhCards(c[1]);continue}
+if(/^cashed out the hand for/.test(a)){if(x===hero)cash=am[0];continue}
+if(/^posts/.test(a)){let v=am[0],dd=0;if(/ante/.test(a)){dd=v;v=0}else if(/small & big/.test(a)){dd=Math.max(0,v-bb);v-=dd}else if(/small blind/.test(a)){if(sbSeen){dd=v;v=0}sbSeen=true}
+stk[x]-=v+dd;dead+=dd;bet[x]+=v;G.pot=r(dead);sync(x);if(v){ev.push([x,'post',r(bet[x]),r(stk[x]),0]);np++}continue}
+const t=/^folds/.test(a)?'fold':/^checks/.test(a)?'check':/^calls/.test(a)?'call':/^(bets|raises)/.test(a)?'raise':null;if(!t)continue;
+const nb=t==='call'?bet[x]+am[0]:t==='raise'?(/^bets/.test(a)?bet[x]+am[0]:am[1]):bet[x],keep=T;T=G;
+try{if(x===hero)dec.push(hhGrade(t,r(nb),ok,n,ev.length));else if(ok&&gi[x]!=null&&t!=='fold'&&!G.p[0].folded&&ev.length)hhNarrow(gi[x],t)}finally{T=keep}
+stk[x]-=nb-bet[x];bet[x]=nb;ev.push([x,t,r(nb),r(Math.max(0,stk[x])),street]);
+if(gi[x]!=null){const q=G.p[gi[x]];if(t==='fold'){q.folded=true;q.la='Folded'}sync(x);q.acted=true;if(t==='check')q.la='Check';
+if(t==='call'){q.vol=true;q.la='Call '+fmt(q.bet);if(!street){if(G.nr===0)G.limpers++;else G.callers++}}
+if(t==='raise'){q.vol=true;q.la=(G.cur===0?'Bet ':'Raise to ')+fmt(q.bet);if(q.bet>G.cur){G.minR=Math.max(G.minR,q.bet-G.cur);G.cur=q.bet;G.p.forEach(z=>{if(z!==q)z.acted=false});if(!street){G.nr++;if(G.nr===1)G.opener=gi[x];G.callers=0}}}}}
+const hs=seats.find(s=>s.n===hero).st,net=stk[hero]+(cash!=null?cash:(won[hero]||0))-hs,hi=seats.findIndex(s=>s.n===hero),rot=seats.slice(hi).concat(seats.slice(0,hi)).map(s=>s.n),ix={};rot.forEach((x,i)=>ix[x]=i);
+const folded=new Set(ev.filter(e=>e[1]==='fold').map(e=>e[0])),wn=Object.keys(won),hand=x=>board.length===5&&cards[x]&&show?' with '+NAMES[cat(ev7(cards[x],board))].toLowerCase():'';
+const res=(wn.length?wn.map(x=>(x===hero?'You win ':x+' wins ')+fmt(r(won[x]))+hand(x)).join('; ')+'.':'')+(cash!=null?' You cashed out for '+fmt(r(cash))+'.':'')+(second?' Run twice: the first board is shown.':'');
+const rp={n:rot.map(x=>x===hero?'You':x),pos:rot.map(x=>lab[x]),st:rot.map(x=>r(seats.find(s=>s.n===x).st)),h:rot.map(x=>cards[x]||[-1,-1]),b:board,a:ev.map(e=>[ix[e[0]],...e.slice(1)]),sd:show?rot.filter(x=>!folded.has(x)).map(x=>ix[x]):[],w:wn.map(x=>ix[x]),r:res,np,dead:r(dead)};
+return {id,t:hhTime(hd),tour:tm?tm[1]:null,cur:tm?'':bl[1].trim(),stk:tm?'Tournament #'+tm[1]:bl[1].trim()+bl[2]+'/'+bl[1].trim()+bl[3],h:hole,b:board,pos:lab[hero],n:r(net),nm:Math.round(net*100)/100,d:dec,rp,r:res,np:n}}
+function ev7(h,b){return ev(h.concat(b))}
+const HHST=['Preflop','Flop','Turn','River'];
+function hhGrade(t,to,ok,n,ai){const h=T.p[0],st=HHST[T.street],lbl=t==='fold'?'Fold':t==='check'?'Check':t==='call'?'Call '+fmt(to-h.bet):(T.street&&T.cur===0?'Bet ':'Raise to ')+fmt(to)+(to>=h.stack+h.bet-.02?' (all-in)':''),ng=w=>[st,lbl,'ng',w,null,{ai,t}];
+if(!ok)return ng('Not graded: the charts here cover up to six players, and extra early seats were in this pot.');
+// a short stack can only win what it can match
+const lim=h.bet+h.stack,sv=T.p.map(q=>q.bet),sc=T.cur;T.p.forEach(q=>q.bet=Math.min(q.bet,lim));T.cur=Math.min(T.cur,lim);
+try{const x=tCtx(0);if(!T.street){if(n===2)return ng('Not graded: this was heads-up, which needs different opening charts.');if(x.eff<40)return ng('Not graded: with '+fmt(x.eff)+' effective, the 100bb charts do not apply.')}
+const c=tCoach();let os=tOpts();const act={t,l:lbl,c:t==='raise'?'raise':t==='fold'?'fold':'call',to};let i=os.findIndex(o=>o.t===t);
+if(t==='raise'){let bd=1e9;i=-1;os.forEach((o,j)=>{if(o.t==='raise'&&Math.abs(o.to-to)<bd){bd=Math.abs(o.to-to);i=j}})}
+if(i<0){os.unshift(act);i=0}else os[i]=act;
+const gs=gradeAll(os,c,tJudge,T.street===0,T.cur);if(t==='fold'&&c.toCall<=0)gs[i]=[lbl,'leak',Math.max(.1,r1((c.eq||.1)*c.potT)),'You could have checked for free.'];
+const g=gs[i],X=decX(gs,i,c,ai);X.t=t;X.ch=c.chart||'';return [st,lbl,g[1],g[3],g[2],X]}finally{T.p.forEach((q,i)=>q.bet=sv[i]);T.cur=sc}}
+
+// sessions built from imported hands
+const RV={sel:null,f:'mis',more:25,msg:'',busy:false,del:false},RSP={},RGAP=36e5;
+const rsMoney=(v,s)=>s.cur==null||s.tour?'':(v<0?'−':'+')+s.cur+Math.abs(v).toFixed(2);
+function leakCat(d){const X=d[5]||{},t=X.t;if(d[0]==='Preflop')return t==='fold'?'Folding hands worth playing before the flop':t==='call'?(X.ch==='raise'?'Calling before the flop when you should raise':'Calling too loosely before the flop'):t==='raise'?(X.ch==='call'?'Re-raising hands that should just call':'Raising too many weak hands before the flop'):'Checking the big blind when you should raise';
+return t==='fold'?'Folding after the flop when the price was right':t==='call'?'Calling after the flop without the right price':t==='check'?'Missing value bets with strong hands':'Betting or raising without enough behind it'}
+function rsSum(s,H){Object.assign(s,{hands:H.length,net:0,nm:0,dec:0,good:0,leaks:0,ev:0,lb:[0,0,0],st:{h:0,pos:{}},cat:{},ng:0});const sk=new Set();
+for(const x of H){s.net+=x.n;s.nm+=x.nm;sk.add(x.stk);statsInto(s.st,x.rp,x.n);for(const d of x.d){if(d[2]==='ng'){s.ng++;continue}s.dec++;s.ev+=d[4]||0;if(d[2]==='good')s.good++;if(d[2]==='leak'){s.leaks++;const g=gradeOf(d[2],d[4])[0];s.lb[g==='inacc'?0:g==='mist'?1:2]++;const k=leakCat(d),c=s.cat[k]=s.cat[k]||[0,0];c[0]++;c[1]=r1(c[1]+d[4])}}}
+s.net=r1(s.net);s.nm=Math.round(s.nm*100)/100;s.ev=r1(s.ev);s.start=H[0].t;s.end=H[H.length-1].t;s.stk=[...sk].slice(0,3).join(', ');s.parts=Math.max(1,Math.ceil(H.length/100))}
+async function hhImport(texts){if(RV.busy||SV.mode==='loading')return;RV.busy=true;RV.msg='Reading your hands…';renderReview();
+const raw=texts.flatMap(hhSplit),sk={game:0,bad:0,hero:0},seen=new Set(),L=[];let dup=0,fresh=0;const touched=new Set();
+try{for(let i=0;i<raw.length;i++){let x;try{x=hhParse(raw[i])}catch(e){console.warn(e);x={skip:'bad'}}
+if(x.skip)sk[x.skip]++;else if(seen.has(x.id))dup++;else{seen.add(x.id);L.push(x)}
+if(i%15===14){const m=document.getElementById('rvmsg');if(m)m.textContent='Grading hand '+(i+1)+' of '+raw.length+'…';await new Promise(r=>setTimeout(r,0))}}
+L.sort((a,b)=>a.t-b.t);
+for(const s of P.rs)if(L.some(x=>s.k===(x.tour||'cash'+x.cur)&&x.t>=s.start-RGAP&&x.t<=s.end+RGAP)){await loadHands(s.id);if(!HANDS[s.id])throw new Error('load')}
+for(const x of L){const k=x.tour||'cash'+x.cur;let s=P.rs.find(z=>z.k===k&&x.t>=z.start-RGAP&&x.t<=z.end+RGAP);
+if(!s){s={id:'r'+x.t+(x.tour||''),m:'ps',k,tour:x.tour,cur:x.cur,start:x.t,end:x.t,parts:1};P.rs.push(s);HANDS[s.id]=[]}
+else await loadHands(s.id);
+const H=HANDS[s.id];if(!H)throw new Error('load');if(H.some(h=>h.id===x.id)){dup++;continue}H.push(x);s.start=Math.min(s.start,x.t);s.end=Math.max(s.end,x.t);touched.add(s);fresh++}
+for(const s of touched){HANDS[s.id].sort((a,b)=>a.t-b.t);rsSum(s,HANDS[s.id]);save(s.id)}
+P.rs.sort((a,b)=>b.start-a.start);if(touched.size){save('profile');RV.sel=P.rs.find(s=>touched.has(s)).id;RV.f='mis';RV.more=25}
+const pl=n=>n+' hand'+(n===1?'':'s');RV.msg=(fresh?'Added '+pl(fresh)+'.':raw.length?'No new hands.':'No poker hands found. Choose the .txt files PokerStars saved, in English.')+(dup?' '+pl(dup)+' already imported.':'')+(sk.game?' Skipped '+pl(sk.game)+' that '+(sk.game===1?'was':'were')+' not No Limit Hold\'em.':'')+(sk.hero+sk.bad?' Skipped '+pl(sk.hero+sk.bad)+' that could not be read or that you were not dealt into.':'')}
+catch(e){console.warn(e);RV.msg='Could not load your earlier hands, so nothing was changed. Check your connection, reload the page and try again.'}
+RV.busy=false;renderReview()}
+async function hhFiles(fl){const fs=[...fl].filter(f=>/\.txt$/i.test(f.name)&&!/^TS\d/.test(f.name));const tx=[];for(const f of fs){const b=new Uint8Array(await f.arrayBuffer());tx.push(new TextDecoder(b[0]===255&&b[1]===254?'utf-16le':'utf-8').decode(b))}return hhImport(tx)}
+function rvRow(x,i){const g=x.d.filter(d=>d[2]!=='ng'),lk=g.filter(d=>d[2]==='leak').sort((a,b)=>b[4]-a[4]),v=lk.length?gradeTag('leak',lk[0][4]):g.length?'<span class="tag best">Played well</span>':'<span class="tag ng">'+(x.d.length?'Not graded':'No decision')+'</span>',op=x.rp.sd.filter(j=>j&&x.rp.h[j][0]>=0);
+return '<div class="hand-r"><div class="hr-h"><b>'+new Date(x.t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'</b><span class="lbl">'+esc(x.pos)+'</span><div class="cards">'+x.h.map(c=>cardH(c)).join('')+'</div>'+(x.b.length?'<span class="lbl">Board</span><div class="cards">'+x.b.map(c=>cardH(c)).join('')+'</div>':'')+op.map(j=>'<span class="lbl">'+esc(x.rp.n[j])+'</span><div class="cards">'+x.rp.h[j].map(c=>cardH(c)).join('')+'</div>').join('')+'<b class="'+(x.n>=0?'pos':'neg')+'">'+sg(x.n)+'bb</b>'+v+'</div>'+
+(x.d.length?'<ol>'+x.d.map((d,di)=>'<li>'+gradeTag(d[2],d[4])+' <b>'+esc(d[0])+': '+esc(d[1])+'</b>. '+esc(d[3])+(d[2]==='leak'&&d[5]&&d[5].o?' <button class="hbtn" data-vt="'+i+'|'+di+'">Retry</button>':'')+'</li>').join('')+'</ol>':'')+'<div class="actions" style="margin-top:6px"><button class="hbtn" data-vp="'+i+'">Replay hand</button></div></div>'}
+function renderReview(){const el=document.getElementById('rvw');if(!el)return;const S1=P.rs.find(s=>s.id===RV.sel)||(RV.sel==='all'?null:P.rs[0]),all=RV.sel==='all'&&P.rs.length>1;
+const imp='<div class="rvdrop" id="rvdrop"><b>'+(P.rs.length?'Add new hands':'Import your PokerStars hands')+'</b><p class="note" style="margin:4px 0 10px">Choose the folder PokerStars saves to, or drop the .txt files here. Hands you already added are skipped, so you can pick the same folder every time. Only use this after you finish playing.</p><div class="actions" style="margin:0"><label class="btnl'+(RV.busy?' off':'')+'">Choose folder<input type="file" id="rvdir" webkitdirectory multiple'+(RV.busy?' disabled':'')+'></label><label class="btnl'+(RV.busy?' off':'')+'">Choose files<input type="file" id="rvfile" accept=".txt" multiple'+(RV.busy?' disabled':'')+'></label></div><details class="src" style="margin-top:6px"><summary>Paste hands instead</summary><textarea id="rvtx" rows="6" aria-label="Paste hand history text" placeholder="Paste hand history text, for example from a PokerStars email"></textarea><div class="actions" style="margin-top:8px"><button id="rvpaste">Add pasted hands</button></div></details><p class="note" id="rvmsg" role="status" style="margin:6px 0 0;font-weight:600">'+esc(SV.mode==='loading'?'Loading your saved progress…':RV.msg)+'</p></div>';
+let h='<h2 style="font-size:28px;margin-bottom:6px">Review your session</h2><p class="note">Your real PokerStars hands, graded decision by decision. '+saveNote()+'</p>'+imp;
+if(P.rs.length){let s=S1;if(all){s=P.rs.reduce((a,z)=>{for(const k of ['hands','net','dec','good','leaks','ev','ng'])a[k]+=z[k]||0;z.lb.forEach((v,i)=>a.lb[i]+=v);for(const k in z.cat){const c=a.cat[k]=a.cat[k]||[0,0];c[0]+=z.cat[k][0];c[1]=r1(c[1]+z.cat[k][1])}a.st.h+=z.st.h;SK.forEach(k=>a.st[k]=(a.st[k]||0)+(z.st[k]||0));for(const p in z.st.pos){const q=a.st.pos[p]=a.st.pos[p]||[0,0];q[0]+=z.st.pos[p][0];q[1]=r1(q[1]+z.st.pos[p][1])}return a},{hands:0,net:0,dec:0,good:0,leaks:0,ev:0,ng:0,lb:[0,0,0],cat:{},st:{h:0,pos:{}}})}
+const nm=z=>when(z.start)+' · '+z.hands+' hand'+(z.hands===1?'':'s')+' · '+sg(z.net)+'bb'+(z.tour?' · tournament':'');
+h+='<div class="rvpick"><label for="rvsel">Session</label><select id="rvsel">'+P.rs.map((z,i)=>'<option value="'+esc(z.id)+'"'+(!all&&z===s?' selected':'')+'>'+(i?'':'Latest: ')+esc(nm(z))+'</option>').join('')+(P.rs.length>1?'<option value="all"'+(all?' selected':'')+'>All sessions together</option>':'')+'</select>'+(all?'':'<button class="hbtn" id="rvdel">'+(RV.del?'Click again to remove':'Remove session')+'</button>')+'</div>'+
+(all?'':'<p class="note">'+esc(s.stk)+', '+when(s.start)+' to '+when(s.end)+'</p>')+
+'<div class="stats" style="margin-top:12px"><div><b>'+s.hands+'</b><span>Hands</span></div><div><b class="'+(s.net>=0?'pos':'neg')+'">'+sg(s.net)+'bb</b><span>Result'+(!all&&rsMoney(s.nm,s)?' ('+esc(rsMoney(s.nm,s))+')':'')+'</span></div><div><b>'+(s.hands?sg(s.net/s.hands*100):0)+'</b><span>bb per 100 hands</span></div><div><b>'+(s.dec?Math.round(s.good/s.dec*100)+'%':'–')+'</b><span>Accuracy ('+s.dec+' decisions)</span></div><div><b class="neg">'+r1(s.ev)+'</b><span>bb lost to mistakes (estimate)</span></div><div><b>'+s.lb.join(' / ')+'</b><span>Inaccuracies / mistakes / blunders</span></div></div>';
+const cs=Object.entries(s.cat).sort((a,b)=>b[1][1]-a[1][1]);
+h+='<h3>What to work on</h3>'+(cs.length?'<div class="scroll"><table><thead><tr><th>Leak</th><th>Times</th><th>Cost</th></tr></thead><tbody>'+cs.map(([k,c])=>'<tr><td>'+k+'</td><td>'+c[0]+'</td><td class="neg">'+r1(c[1])+'bb</td></tr>').join('')+'</tbody></table></div>':'<p>'+(s.dec?'No leaks found in these hands.':'No graded decisions yet.')+'</p>');
+h+='<h3>Your stats</h3>'+statsHA(s.st,'six');
+if(!all){const H=HANDS[s.id];h+='<h3>Your hands</h3>';
+if(!H){h+='<p class="note" id="rvload">Loading hands…</p>';loadHands(s.id).then(()=>{if(HANDS[s.id])renderReview();else{const m=document.getElementById('rvload');if(m)m.textContent='Could not load these hands. Reload the page to try again.'}})}
+else{const I=H.map((x,i)=>[x,i]),pl=x=>x.rp.a.some(e=>e[0]===0&&(e[1]==='call'||e[1]==='raise'))||x.d.some(d=>d[0]!=='Preflop'),F={mis:I.filter(([x])=>x.d.some(d=>d[2]==='leak')),play:I.filter(([x])=>pl(x)),all:I};
+F.big=I.slice().sort((a,b)=>Math.abs(b[0].n)-Math.abs(a[0].n)).slice(0,15);const f=RV.f==='mis'&&!F.mis.length?(F.play.length?'play':'all'):RV.f,show=f==='big'?F.big:f==='mis'?F.mis.slice().sort((a,b)=>{const w=x=>Math.max(...x[0].d.filter(d=>d[2]==='leak').map(d=>d[4]));return w(b)-w(a)}):F[f].slice().reverse();
+h+='<div class="pills">'+[['mis','Mistakes ('+F.mis.length+')'],['play','Hands you played ('+F.play.length+')'],['big','Biggest pots'],['all','All ('+I.length+')']].map(([k,l])=>'<button data-vf="'+k+'" class="'+(f===k?'on':'')+'">'+l+'</button>').join('')+'</div>'+(show.length?show.slice(0,RV.more).map(([x,i])=>rvRow(x,i)).join(''):'<p class="note">No hands to show.</p>')+(show.length>RV.more?'<div class="actions"><button id="rvmore">Show more ('+(show.length-RV.more)+' left)</button></div>':'')}}
+h+='<details class="src"><summary>How are real hands graded?</summary><p>Before the flop, each choice is compared with the same 100bb 6-max charts as the preflop drill. After the flop, the review works out what each opponent could hold from everything they did, estimates your equity against that, and compares it with the price. Real players stray from the charts, so unlikely hands stay in their range with a small weight. You are graded only on what you could see at the time, never on cards shown later. Bet size is not graded, only the choice to bet or raise, so check the coach\'s suggested size in the replay. It is an estimate, not a solver, and it does not count rake, implied odds or reads on a player. At 7 to 9-player tables, early seats use the 6-max UTG chart, which is a little loose for them. Heads-up hands and stacks under 40bb are not graded before the flop, and tournament prize jumps are not considered.</p></details>'}
+el.innerHTML=h;const q=x=>el.querySelector(x);
+for(const k of ['#rvdir','#rvfile'])q(k).onchange=e=>{if(e.target.files.length)hhFiles(e.target.files)};q('#rvpaste').onclick=()=>{const v=q('#rvtx').value;if(v.trim())hhImport([v])};
+const dz=q('#rvdrop');dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};dz.ondragleave=()=>dz.classList.remove('over');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');hhFiles(e.dataTransfer.files)};
+if(q('#rvsel'))q('#rvsel').onchange=e=>{RV.sel=e.target.value;RV.f='mis';RV.more=25;RV.del=false;renderReview()};
+if(q('#rvdel'))q('#rvdel').onclick=()=>{if(!RV.del){RV.del=true;renderReview();return}RV.del=false;const z=S1;P.rs=P.rs.filter(a=>a!==z);RSP[z.id]=z.parts||1;HANDS[z.id]=[];RV.sel=null;RV.msg='Session removed. Import the file again to bring it back.';save(z.id);save('profile');renderReview()};
+el.querySelectorAll('[data-vf]').forEach(b=>b.onclick=()=>{RV.f=b.dataset.vf;RV.more=25;renderReview()});if(q('#rvmore'))q('#rvmore').onclick=()=>{RV.more+=50;renderReview()};
+el.querySelectorAll('[data-vp]').forEach(b=>b.onclick=()=>openRp(S1.id,+b.dataset.vp));el.querySelectorAll('[data-vt]').forEach(b=>b.onclick=()=>{const [i,d]=b.dataset.vt.split('|');openRp(S1.id,+i,+d)})}
+
 function bigList(){return P.big.slice().sort((a,b)=>b.e-a.e).slice(0,10)}
 function evH(){const L=P.sessions.filter(s=>s.evh);const ev=L.reduce((a,s)=>a+(s.ev||0),0),hn=L.reduce((a,s)=>a+s.evh,0),lb=L.reduce((a,s)=>{const b=s.lb||[0,0,0];return [a[0]+b[0],a[1]+b[1],a[2]+b[2]]},[0,0,0]);if(!hn)return '';const big=bigList();
 return '<h3>Where your chips go</h3><div class="stats"><div><b class="neg">'+r1(ev)+'</b><span>bb lost to mistakes</span></div><div><b>'+r1(ev/hn*100)+'</b><span>bb lost per 100 hands</span></div><div><b>'+lb[0]+'</b><span>Inaccuracies</span></div><div><b>'+lb[1]+'</b><span>Mistakes</span></div><div><b>'+lb[2]+'</b><span>Blunders</span></div></div><p class="note">An inaccuracy costs under 1bb, a mistake 1–4bb, a blunder more. Fix blunders first: one can cost more than twenty inaccuracies. Costs are estimates from your equity, the price and the coach\'s rules, not a solver.</p>'+
@@ -1163,9 +1301,9 @@ tRender=fxWrap(tRender,()=>T&&tEl('tbl'),()=>T&&{id:T.mode+T.hid,over:T.over,log
 addEventListener('pointerdown',()=>ac(),{once:true});addEventListener('keydown',()=>ac(),{once:true});
 if(UI.skin&&UI.skin!=='classic')document.documentElement.dataset.skin=UI.skin;renderSide();
 // ---------- routing, keys, state ----------
-const views=['play','ring','cash','spot','daily','preflop','odds','study','history','library'];
+const views=['play','ring','cash','spot','daily','review','preflop','odds','study','history','library'];
 function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'play';views.forEach(x=>document.getElementById('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
-if(v==='preflop'&&!PD.s)newPre();if(v==='spot')renderSpotV();if(v==='daily')renderDaily();if(v==='history')renderHist();if(v==='library')renderLib();if(v==='ring'||v==='cash'){const m=v==='cash'?'cash':'fixed';if(TG[m]){T=TG[m];tRender()}else if(m==='cash'&&SV.mode==='loading'){document.getElementById('ktbl').innerHTML='<p class="note" style="padding:20px">Loading your saved table…</p>'}else tNew(m)}if(v==='odds'&&!OD.hole)newOdds()}
+if(v==='preflop'&&!PD.s)newPre();if(v==='review')renderReview();if(v==='spot')renderSpotV();if(v==='daily')renderDaily();if(v==='history')renderHist();if(v==='library')renderLib();if(v==='ring'||v==='cash'){const m=v==='cash'?'cash':'fixed';if(TG[m]){T=TG[m];tRender()}else if(m==='cash'&&SV.mode==='loading'){document.getElementById('ktbl').innerHTML='<p class="note" style="padding:20px">Loading your saved table…</p>'}else tNew(m)}if(v==='odds'&&!OD.hole)newOdds()}
 addEventListener('hashchange',route);
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.ctrlKey||e.metaKey||e.altKey)return;const v=location.hash.slice(1)||'play';const k=e.key.toLowerCase();
 const box={play:'acts',ring:'racts',cash:'kacts'}[v];if(box){if(e.target.tagName==='BUTTON'&&(k==='enter'||k===' '))return;const bs=[...document.getElementById(box).querySelectorAll('button')];if(!bs.length)return;let b=null;
