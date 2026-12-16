@@ -13,7 +13,7 @@ A free, browser-based No-Limit Hold'em trainer with a live coach. No sign-up and
 - **Odds drill:** practise counting outs and comparing them with the price.
 - **Spot trainer:** postflop decisions with the button against the big blind, graded by how many big blinds each option costs.
 - **Daily puzzle:** one new spot every day, with a streak.
-- **AI profiles:** play against different styles (nit, tight-aggressive, loose-aggressive, calling station, maniac or balanced). In Mystery mode every opponent gets a secret style that is revealed when you reset the table. You can also choose the styles yourself, and the coach then adjusts its advice and grades to match. Off by default.
+- **AI profiles:** play against different styles (nit, tight-aggressive, loose-aggressive, calling station, maniac or balanced). In Mystery mode every opponent gets a secret style: press Reveal at any time to see them, or Reset for a new table. You can also choose the styles yourself, and the coach then adjusts its advice and grades to match. Off by default.
 - **Review your session:** import your PokerStars hand history files (No Limit Hold'em) after you finish playing to see your results, stats, biggest leaks and a grade for each decision. The files are read in your browser and never uploaded.
 - **History:** your sessions, a stats dashboard (VPIP, PFR, 3-bet, c-bet and more), a breakdown of where your chips go, hand replays and "Retry this spot".
 - **Study guide and Library:** plain-English maths, and passages from public-domain poker books.
