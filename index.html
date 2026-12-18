@@ -412,7 +412,7 @@ if(pr>=0)pk=hr[0]===hr[1]&&pr>br[0]?'over':pr>=br[0]?'top':pr>=(br[1]??-1)?'mid'
 let fd=false,sd=0;if(b.length<5){for(let s=0;s<4;s++){const n=hh.concat(b).filter(c=>st(c)===s).length;if(n===4&&(st(hh[0])===s||st(hh[1])===s))fd=true}sd=sdraw(hh,b)}
 if(pk)return (pk==='mid'||pk==='weak')&&(fd||sd>=2)?'combo':pk;
 return fd&&sd>=1?'combo':fd?'fd':sd>=2?'oesd':sd===1?'gut':'air'}
-function sizeAdj(k,fr){if(!['over','top','mid','weak','gut','oesd','fd'].includes(k))return 1;return fr>1.5?.5:fr>.75?.75:fr<.4?1.15:1}
+function sizeAdj(k,fr){if(k==='air')return fr>1.5?.3:fr>.75?.6:fr<.4?1.15:1;if(!['over','top','mid','weak','gut','oesd','fd'].includes(k))return 1;return fr>1.5?.5:fr>.75?.75:fr<.4?1.15:1}
 function actProbs(k,toCall,fr,canR,pf){if(pf)return pfProbs(k,toCall,fr,canR,PF[pf]);if(toCall<=0){const p=canR?BET[k]:0;return {raise:p,check:1-p}}const r=canR?RAISE[k]:0,c=Math.min(1,CALL[k]*sizeAdj(k,fr));return {raise:r,call:(1-r)*c,fold:(1-r)*(1-c)}}
 function S_W(W,dead){const idx=[],cum=[];let t=0;for(let i=0;i<1326;i++){const w=W[i];if(!w)continue;const p=ALLC[i];if(dead.has(p[0])||dead.has(p[1]))continue;t+=w;idx.push(i);cum.push(t)}
 if(!t)return S_rand;return ()=>{const r=Math.random()*t;let lo=0,hi=cum.length-1;while(lo<hi){const m=(lo+hi)>>1;if(cum[m]<r)lo=m+1;else hi=m}const p=ALLC[idx[lo]];used[p[0]]=used[p[1]]=1;return p}}
@@ -453,7 +453,7 @@ tag:{n:'Tight-aggressive',s:'TAG',d:'Picks good hands and bets them hard. How mo
 lag:{n:'Loose-aggressive',s:'LAG',d:'Plays many hands and puts on constant pressure with bets and raises.',tip:'Call down lighter and 3-bet good hands more. They bluff more than most.',open:1.5,limp:0,d3:1.9,dc:1.25,b4:1.6,v3:1.2,b:[1.1,1.4,1.5,2],r:[1.3,2,2.2,2.5],c:[1,1.1,1.05,1.6],sz:1.2,ps:1.2,hr:1.3,hc:1.1,beh:.9},
 station:{n:'Calling station',s:'Station',d:'Limps and calls with almost anything, rarely raises and hates folding.',tip:'Never bluff them. Bet your good hands for value, and fold when they suddenly raise.',open:.35,limp:.45,d3:.3,dc:2.6,b4:.4,v3:1.8,b:[.65,.5,.4,.25],r:[.5,.2,.2,.15],c:[1.1,2.4,1.5,10],sz:.8,ps:1,hr:.5,hc:.7,beh:.95},
 maniac:{n:'Maniac',d:'Raises and bets wildly with any two cards, often far too big.',tip:'Wait for a decent hand, then let them bet into you. Call much lighter than usual.',open:2.6,limp:0,d3:3.5,dc:1.7,b4:3,v3:2,b:[1.1,2,1.7,3.2],r:[1.5,5,3,6],c:[1,1.35,1.1,3],sz:1.6,ps:1.5,hr:1.8,hc:1.2,beh:.8}};
-const PFK=Object.keys(PF),PGI={strong:0,over:0,top:0,combo:0,mid:1,weak:1,fd:2,oesd:2,gut:2,air:3},pfS=k=>PF[k].s||PF[k].n;
+const PFW={std:30,tag:20,nit:18,station:17,lag:10,maniac:5},pfPick=()=>{let r=Math.random()*100;for(const k in PFW){r-=PFW[k];if(r<0)return k}return 'std'},PFK=Object.keys(PF),PGI={strong:0,over:0,top:0,combo:0,mid:1,weak:1,fd:2,oesd:2,gut:2,air:3},pfS=k=>PF[k].s||PF[k].n;
 const pfB=k=>k&&PF[k]?'<span class="pfb pf-'+k+'" title="'+PF[k].d+'">'+pfS(k)+'</span>':'';
 // every starting hand ordered by strength (Chen points), used to widen or tighten a range
 const CHEN=h=>{const v=r=>[1,1.5,2,2.5,3,3.5,4,4.5,5,6,7,8,10][r],a=R.indexOf(h[0]),b=R.indexOf(h[1]);if(a===b)return Math.max(5,v(a)*2)+a/100;const g=a-b-1;return v(a)+(h[2]==='s'?2:0)-[0,1,2,4][Math.min(g,3)]-(g>3?1:0)+(g<2&&a<10?1:0)+a/100+b/1000};
@@ -473,8 +473,8 @@ const HP={};function heroP(x){const v=x.nr>0&&x.apf?PF[x.apf]:null,o=x.nr===0&&!
 const behM=L=>{if(!L.length)return 1;const m=Math.round(L.reduce((a,k)=>a+(k?PF[k].beh:1),0)/L.length*20)/20;return Math.abs(m-1)<.04?1:m};
 function pfHu(c,x,p,k){if(x==='sbFirst')return rz(PRE.open,p.open).has(c)?'raise':k==='station'&&topSet(.85).has(c)?'call':k==='tag'&&PRE.limp.has(c)?'call':'fold';
 if(x==='bbLimp')return rz(PRE.strong,Math.max(p.open,p.d3)).has(c)?'raise':'check';if(x==='vsRaise')return pick3(c,PRE.d3,PRE.dc,p.d3,p.dc);if(x==='vs3bet')return pick3(c,PRE.b4,PRE.c3,p.b4,p.v3);return rz(PRE.big,p.v3).has(c)?'call':'fold'}
-function pfProbs(k,toCall,fr,canR,p){const g=PGI[k],cl=(v,m)=>Math.min(m,Math.max(0,v));if(toCall<=0){const b=canR?cl(BET[k]*p.b[g],.96):0;return {raise:b,check:1-b}}
-const r=canR?cl(RAISE[k]*p.r[g],.75):0,c=k==='strong'?1:cl(CALL[k]*sizeAdj(k,fr)*p.c[g],.98);return {raise:r,call:(1-r)*c,fold:(1-r)*(1-c)}}
+function pfProbs(k,toCall,fr,canR,p){const g=PGI[k],cl=(v,m)=>Math.min(m,Math.max(0,v)),dm=fr<=.6?1:fr<=1.1?.6:fr<=2?.3:.12,sm=m=>m>1?1+(m-1)*dm:m;if(toCall<=0){const b=canR?cl(BET[k]*p.b[g],.96):0;return {raise:b,check:1-b}}
+const r=canR?cl(RAISE[k]*sm(p.r[g]),.75):0,c=k==='strong'?1:cl(CALL[k]*sizeAdj(k,fr)*sm(p.c[g]),.98);return {raise:r,call:(1-r)*c,fold:(1-r)*(1-c)}}
 // how often one known opponent folds to a bet of f times the pot
 function foldRate(W,dead,b,pf){const g={};let t=0;for(let i=0;i<1326;i++){const w=W[i];if(!w)continue;const p=ALLC[i];if(dead.has(p[0])||dead.has(p[1]))continue;const k=classify(p,b);g[k]=(g[k]||0)+w;t+=w}return f=>{let s=0;for(const k in g)s+=g[k]*actProbs(k,1,f,true,pf).fold;return t?s/t:0}}
 const bluffy=c=>c.fe&&!(c.toCall>0)&&c.eq<.45&&c.outs<8;
@@ -499,7 +499,7 @@ function aiOne(s){const c=aiCfg(s);return c.on&&!aiHid(s)?aiV(c.v):null}
 // mystery tables: every player gets a secret random style that is only shown when the table is reset
 const AIT={play:1,ring:1,cash:1};
 function aiHid(s){const c=aiCfg(s);return !!AIT[s]&&c.on&&c.hid!==false}
-function aiSec(s,n){if(!aiHid(s))return null;const c=aiCfg(s);c.sec=c.sec||{};if(!c.sec[n]){c.sec[n]={k:pick(PFK),h:0,v:0,r:0};if(c.show)setTimeout(renderAi,0)}return c.sec[n].k}
+function aiSec(s,n){if(!aiHid(s))return null;const c=aiCfg(s);c.sec=c.sec||{};if(!c.sec[n]){c.sec[n]={k:pfPick(),h:0,v:0,r:0};if(c.show)setTimeout(renderAi,0)}return c.sec[n].k}
 function aiTrack(s,L){if(!aiHid(s))return;const c=aiCfg(s);for(const [n,v,r] of L){const x=c.sec&&c.sec[n];if(!x)continue;x.h++;if(v)x.v++;if(r)x.r++}if(c.show)setTimeout(renderAi,0)}
 const preDid=(a,i)=>{const m=a.filter(x=>x[0]===i&&x[4]===0);return [m.some(x=>x[1]==='call'||x[1]==='raise'),m.some(x=>x[1]==='raise')]};
 const aiSeated=s=>s==='play'?['Bot']:((TG[s==='cash'?'cash':'fixed']||{}).p||[]).filter(q=>q.i).map(q=>q.n);
@@ -516,7 +516,7 @@ function renderAi(){document.querySelectorAll('[data-ai]').forEach(el=>{const s=
 if(c.on&&AIO[s]){h+=(AIT[s]?'<div class="pills" style="margin:12px 0 0"><button data-aih="1" class="'+(hd?'on':'')+'">Mystery</button><button data-aih="0" class="'+(hd?'':'on')+'">Choose styles</button></div>':'')+(hd?'<p class="note" style="margin:8px 0 0">'+(D.one?'Your opponent gets':'Each player gets')+' a random style and keeps it'+(D.one?'':' as the dealer button moves')+'. Watch how often they play, raise and fold to work it out. Press Reveal at any time to see the answer, or Reset for a fresh table with new secret styles.</p>':'<div class="aig">'+(D.one?'<label><span>'+D.one+'</span>'+aiSel('v',c.v)+'</label>':bySeat?[1,2,3,4,5].map(i=>{const t=TG[s==='cash'?'cash':'fixed'];return '<label><span>'+esc(t?t.p[i].n:TNAMES[i])+'</span>'+aiSel('s'+i,c.seat[i])+'</label>'}).join(''):D.pos.map(p=>'<label><span>'+p+' <small>'+PNAME[p]+'</small></span>'+aiSel(p,c.pos[p])+'</label>').join(''))+'</div>')+(hd?'':
 '<div class="aib">'+(D.seat?'<div class="pills" style="margin:0"><button data-aiby="pos" class="'+(bySeat?'':'on')+'">By position</button><button data-aiby="seat" class="'+(bySeat?'on':'')+'">By player</button></div>':'')+(D.one?'':'<button class="hbtn" data-aimix>Random mix</button><button class="hbtn" data-aiall>All balanced</button>')+'</div>'+
 (D.seat?'<p class="note" style="margin:8px 0 0">'+(bySeat?'Each player keeps their style as the dealer button moves, like a real table.':'The style belongs to the position, so whoever is on the button plays the BTN style. Your own seat is skipped.')+'</p>':''))+
-'<details class="src" style="margin:8px 0 0"><summary>What does each profile do?</summary><div class="aip">'+PFK.map(k=>'<p>'+pfB(k)+' '+PF[k].d+({nit:' Plays about 13% of hands.',tag:' Plays about 21% of hands.',lag:' Plays about 35% of hands.',station:' Plays about 43% of hands.',maniac:' Plays about 54% of hands.'}[k]||'')+' <b>How to beat them:</b> '+PF[k].tip+'</p>').join('')+'</div><p class="note">'+(hd?'While styles are secret, the coach does not know them either.':'The coach knows each profile, so its ranges, advice and grades are adjusted. At a real table you have to work the style out yourself.')+'</p></details>'}
+'<details class="src" style="margin:8px 0 0"><summary>What does each profile do?</summary><div class="aip">'+PFK.map(k=>'<p>'+pfB(k)+' '+PF[k].d+({nit:' Plays about 13% of hands.',tag:' Plays about 21% of hands.',lag:' Plays about 35% of hands.',station:' Plays about 43% of hands.',maniac:' Plays about 54% of hands.'}[k]||'')+' <b>How to beat them:</b> '+PF[k].tip+'</p>').join('')+'</div><p class="note">Random picks (Random mix and mystery tables) are weighted to roughly match a typical low-stakes table: '+Object.keys(PFW).map(k=>PF[k].n+' '+PFW[k]+'%').join(', ')+'. '+(hd?'While styles are secret, the coach does not know them either.':'The coach knows each profile, so its ranges, advice and grades are adjusted. At a real table you have to work the style out yourself.')+'</p></details>'}
 el.innerHTML=h+aiRevH(s)+'</div>';const q=x=>el.querySelector(x);q('[data-aion]').onchange=e=>{c.on=e.target.checked;AIO[s]=c.on&&!AIT[s];delete c.last;delete c.show;renderAi();aiApply(s)};
 el.querySelectorAll('[data-aik]').forEach(x=>x.onchange=()=>{const k=x.dataset.aik;if(k==='v')c.v=x.value;else if(/^s\d/.test(k))c.seat[+k[1]]=x.value;else c.pos[k]=x.value;x.blur();aiApply(s)});
 el.querySelectorAll('[data-aiby]').forEach(x=>x.onclick=()=>{c.by=x.dataset.aiby;renderAi();aiApply(s)});
@@ -524,7 +524,7 @@ el.querySelectorAll('[data-aih]').forEach(x=>x.onclick=()=>{const v=x.dataset.ai
 if(q('[data-aishow]'))q('[data-aishow]').onclick=()=>{c.show=!c.show;save('profile');renderAi();const r=document.querySelector('[data-ai="'+s+'"] [data-aishow]');if(r)r.focus()};
 const rs=q('[data-aireset]');if(rs)rs.onclick=()=>{if(s==='cash'&&!rs.dataset.c){rs.dataset.c=1;rs.textContent='Click again: everyone back to 100bb';return}aiReset(s)};
 if(q('[data-aie]'))q('[data-aie]').onclick=()=>{AIO[s]=!AIO[s];renderAi()};
-const all=f=>()=>{if(bySeat)for(let i=1;i<6;i++)c.seat[i]=f();else D.pos.forEach(p=>c.pos[p]=f());renderAi();aiApply(s)};if(q('[data-aimix]')){q('[data-aimix]').onclick=all(()=>pick(PFK));q('[data-aiall]').onclick=all(()=>'std')}})}
+const all=f=>()=>{if(bySeat)for(let i=1;i<6;i++)c.seat[i]=f();else D.pos.forEach(p=>c.pos[p]=f());renderAi();aiApply(s)};if(q('[data-aimix]')){q('[data-aimix]').onclick=all(()=>pfPick());q('[data-aiall]').onclick=all(()=>'std')}})}
 // the first hand is dealt before saved settings arrive, so deal it again if it has not been played
 function aiLoaded(){if(aiCfg('play').on&&S&&!S.over&&!S.dec.length){heroBtn=!heroBtn;newHand()}const t=TG.fixed;if(aiCfg('ring').on&&t&&!t.over&&!t.dec.length){const o=T;TB.fixed=(TB.fixed+5)%6;tNew('fixed');if(o&&o!==t)T=o}
 if(aiCfg('pre').on&&PD.s&&!PD.ans)newPre();if(aiCfg('odds').on&&OD.hole&&!OD.ans)newOdds();if(aiCfg('spot').on&&SPF.a==null)SPF.s=null;renderAi()}
