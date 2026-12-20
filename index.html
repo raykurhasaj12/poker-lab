@@ -413,7 +413,25 @@ let fd=false,sd=0;if(b.length<5){for(let s=0;s<4;s++){const n=hh.concat(b).filte
 if(pk)return (pk==='mid'||pk==='weak')&&(fd||sd>=2)?'combo':pk;
 return fd&&sd>=1?'combo':fd?'fd':sd>=2?'oesd':sd===1?'gut':'air'}
 function sizeAdj(k,fr){if(k==='air')return fr>1.5?.3:fr>.75?.6:fr<.4?1.15:1;if(!['over','top','mid','weak','gut','oesd','fd'].includes(k))return 1;return fr>1.5?.5:fr>.75?.75:fr<.4?1.15:1}
-function actProbs(k,toCall,fr,canR,pf){if(pf)return pfProbs(k,toCall,fr,canR,PF[pf]);if(toCall<=0){const p=canR?BET[k]:0;return {raise:p,check:1-p}}const r=canR?RAISE[k]:0,c=Math.min(1,CALL[k]*sizeAdj(k,fr));return {raise:r,call:(1-r)*c,fold:(1-r)*(1-c)}}
+
+// Facing a bet, a bot now thinks like your grading: what does the bettor likely have, how often do I win against that,
+// and is that more than the price of the call? Styles change how much edge they want, not the maths.
+const EQM={std:{m:.09,v:.68,r:1,bl:.03},nit:{m:.21,v:.76,r:.7,bl:0},tag:{m:.12,v:.66,r:1.1,bl:.03},lag:{m:.1,v:.6,r:1.25,bl:.07},station:{m:0,v:.8,r:.5,bl:0},maniac:{m:.05,v:.55,r:1.4,bl:.12}};
+const EQC=new Map();
+function eqRange(board,dead,agg){const key=board.join()+'|'+agg+'|'+[...dead].join();if(EQC.has(key))return EQC.get(key);if(EQC.size>300)EQC.clear();
+const W=new Float64Array(1326);for(let i=0;i<1326;i++){const p=ALLC[i];if(dead.has(p[0])||dead.has(p[1]))continue;const k=classify(p,board);
+W[i]=agg<=1?BET[k]*(k==='air'?.4:1):agg===2?RAISE[k]:RAISE[k]*RAISE[k]*(k==='strong'?3:1)}EQC.set(key,W);return W}
+// agg = bets and raises already made on this street (1 = facing a bet, 2 = facing a raise, 3+ = a raising war)
+function botEqAct(hole,board,toCall,fr,canR,sp,agg,nOpp,k){const st=EQM[sp||'std']||EQM.std,dead=new Set(hole.concat(board)),W=eqRange(board,dead,agg);
+let eq=equity(hole,board,S_W(W,dead),220)*(board.length===5?1:.85);if(nOpp>1)eq*=Math.pow(.88,nOpp-1);const req=fr/(1+2*fr),d=eq-(req+st.m),river=board.length===5;
+let c=d>=.05?.97:d>=0?.8:d>=-.06?.35:.03;if(k==='strong')c=1;
+let r=0;if(canR){if(eq>=st.v&&(agg<2||eq>=.85))r=Math.min(.85,.55*st.r);else if(agg<2&&!river&&['fd','oesd','combo'].includes(k))r=.12*st.r;else if(agg<2)r=st.bl*(river?.5:1)}
+return oddsFl(k,toCall,fr,{raise:r,call:(1-r)*c,fold:(1-r)*(1-c)})}
+const streetAgg=(ra,st)=>(ra||[]).filter(x=>x[4]===st&&(x[1]==='raise'||x[1]==='bet')).length;
+// req = share of the final pot the call costs (4.5bb into 440bb is about 1%)
+function oddsFl(k,toCall,fr,p){if(!(toCall>0)||p.fold==null)return p;const req=fr/(1+2*fr),fl=req<=.035?1:req<=.07?(k==='air'?.8:1):req<=.12?(k==='air'?.4:.9):0,c=p.raise<1?p.call/(1-p.raise):0;if(c>=fl)return p;return {raise:p.raise,call:(1-p.raise)*fl,fold:(1-p.raise)*(1-fl)}}
+function actProbs(k,toCall,fr,canR,pf){return oddsFl(k,toCall,fr,actProbs0(k,toCall,fr,canR,pf))}
+function actProbs0(k,toCall,fr,canR,pf){if(pf)return pfProbs(k,toCall,fr,canR,PF[pf]);if(toCall<=0){const p=canR?BET[k]:0;return {raise:p,check:1-p}}const r=canR?RAISE[k]:0,c=Math.min(1,CALL[k]*sizeAdj(k,fr));return {raise:r,call:(1-r)*c,fold:(1-r)*(1-c)}}
 function S_W(W,dead){const idx=[],cum=[];let t=0;for(let i=0;i<1326;i++){const w=W[i];if(!w)continue;const p=ALLC[i];if(dead.has(p[0])||dead.has(p[1]))continue;t+=w;idx.push(i);cum.push(t)}
 if(!t)return S_rand;return ()=>{const r=Math.random()*t;let lo=0,hi=cum.length-1;while(lo<hi){const m=(lo+hi)>>1;if(cum[m]<r)lo=m+1;else hi=m}const p=ALLC[idx[lo]];used[p[0]]=used[p[1]]=1;return p}}
 function rangeMix(W,dead,b){const g={};let t=0,n=0;for(let i=0;i<1326;i++){const p=ALLC[i];if(dead.has(p[0])||dead.has(p[1]))continue;n++;const w=W[i];if(!w)continue;t+=w;if(b.length>=3){const k=classify(p,b);g[k]=(g[k]||0)+w}}
@@ -568,14 +586,14 @@ function finish(w,how){const tot=S.pot+S.hero.bet+S.bot.bet;S.hero.bet=S.bot.bet
 if(w==='split'){S.hero.stack+=tot/2;S.bot.stack+=tot/2}else S[w].stack+=tot;
 S.over=true;S.win=w;S.how=how;S.net=S.hero.stack-100;S.tot=tot;recordHand();render()}
 function step(){if(S.over)return;if(S.to==='bot'){render();const id=hid;setTimeout(()=>{if(id!==hid||S.over)return;const a=botDecide();
-if(S.street===0){for(let i=0;i<1326;i++)if(S.W[i]&&botPreAct(ACLS[i],a.ctx,S.pf)!==a.pre)S.W[i]*=S.hp?.15:0;if(a.t==='raise')S.botRaised=true}
+if(S.street===0){if(!a.pc)for(let i=0;i<1326;i++)if(S.W[i]&&botPreAct(ACLS[i],a.ctx,S.pf)!==a.pre)S.W[i]*=S.hp?.15:0;if(a.t==='raise')S.botRaised=true}
 else if(a.t!=='fold'){const x=a.ctx,b=S.board;for(let i=0;i<1326;i++){if(!S.W[i])continue;const p=ALLC[i];if(b.includes(p[0])||b.includes(p[1])){S.W[i]=0;continue}S.W[i]*=Math.max(S.hp?.03:0,actProbs(classify(p,b),x.toCall,x.fr,x.canR,S.pf)[a.post]||0)}}
 doAct('bot',a.t,a.to)},700)}else{S.coach=coachCalc();render()}}
 function botDecide(){const sp=S.pf||aiV(S.hp),b=S.bot,h=S.hero,toCall=Math.min(S.cur-b.bet,b.stack),potT=S.pot+b.bet+h.bet,canR=b.stack>toCall&&h.stack>0,X=Math.random();
-const raise=to=>{to=r2(Math.max(to,S.cur+S.minR));return {t:'raise',to:Math.min(to,b.stack+b.bet)}};
+const raise=to=>{const all=b.stack+b.bet;let v=Math.min(r2(Math.max(to,S.cur+S.minR)),all);if(all-v<.35*(potT+v-b.bet))v=all;return {t:'raise',to:v}};
 if(S.street===0){const pc=S.cur>=20?'big':S.cur===1?(S.btn==='bot'&&b.bet<1?'sbFirst':'bbLimp'):S.botRaised?'vs3bet':'vsRaise',a=botPreAct(cls(b.hole[0],b.hole[1]),pc,sp),zp=sp?PF[sp].ps:1;
-let r=a==='raise'?(canR?raise(pc==='sbFirst'?2.5*zp:pc==='bbLimp'?3.5*zp:pc==='vsRaise'?3*S.cur:2.3*S.cur>=40?999:2.3*S.cur):{t:toCall>0?'call':'check'}):{t:a};r.ctx=pc;r.pre=a;return r}
-const x={toCall,fr:toCall/Math.max(1,potT-toCall),canR},k=classify(b.hole,S.board),p=actProbs(k,toCall,x.fr,canR,sp);
+if(a==='fold'&&toCall>0&&toCall/(potT+toCall)<=.2)return {t:'call',ctx:pc,pre:a,pc:1};let r=a==='raise'?(canR?raise(pc==='sbFirst'?2.5*zp:pc==='bbLimp'?3.5*zp:pc==='vsRaise'?3*S.cur:2.3*S.cur>=40?999:2.3*S.cur):{t:toCall>0?'call':'check'}):{t:a};r.ctx=pc;r.pre=a;return r}
+const x={toCall,fr:toCall/Math.max(1,potT-toCall),canR},k=classify(b.hole,S.board),p=toCall>0?botEqAct(b.hole,S.board,toCall,x.fr,canR,sp,Math.max(1,streetAgg(S.ra,S.street)),1,k):actProbs(k,toCall,x.fr,canR,sp);
 const a=X<p.raise?'raise':toCall>0?(X<p.raise+p.call?'call':'fold'):'check',tex=texture(S.board),sz=tex.wet==='dry'?.33:tex.wet==='medium'?.5:.66;
 const r=a==='raise'?raise(toCall>0?2.8*S.cur:potT*sz*(sp?PF[sp].sz:1)):{t:a};r.ctx=x;r.post=a;return r}
 function coachCalc(){const h=S.hero,toCall=Math.min(S.cur-h.bet,h.stack),potT=S.pot+h.bet+S.bot.bet,need=toCall>0?toCall/(potT+toCall):0;
@@ -937,14 +955,14 @@ if(x.nr===0)return x.bb?3.5+x.limpers:(x.pos==='sb'?3:2.5)+x.limpers;if(x.nr===1
 function tPost(k,x){const pr=actProbs(k,x.toCall,x.fr,x.canR,x.pf),n=x.n;if(n<=1)return pr;
 const f=['air','gut','weak','mid'].includes(k)?Math.pow(.5,n-1):['fd','oesd'].includes(k)?Math.pow(.75,n-1):1;
 if(x.toCall<=0){const r=pr.raise*f;return {raise:r,check:1-r}}
-const r=pr.raise*f,c0=pr.raise<1?pr.call/(1-pr.raise):0,c=Math.min(1,c0*(['weak','mid','gut','air'].includes(k)?Math.pow(.7,n-1):1));return {raise:r,call:(1-r)*c,fold:(1-r)*(1-c)}}
+const r=pr.raise*f,c0=pr.raise<1?pr.call/(1-pr.raise):0,c=Math.min(1,c0*(['weak','mid','gut','air'].includes(k)?Math.pow(.7,n-1):1));return oddsFl(k,x.toCall,x.fr,{raise:r,call:(1-r)*c,fold:(1-r)*(1-c)})}
 function tCanR(p,toCall){return p.stack>toCall&&T.p.some(q=>q!==p&&!q.folded&&!q.allin)}
-function tBot(s){const p=T.p[s],x=tCtx(s),sp=x.pf=p.pf||aiV(p.hp),canR=tCanR(p,x.toCall),raise=to=>({t:'raise',to:Math.min(r2(Math.max(to,T.cur+T.minR)),p.stack+p.bet)});
-if(T.street===0){const pre=tPre(cls(p.hole[0],p.hole[1]),x);let r=pre==='raise'?(canR?raise(tPreSize(x,T.cur)*(x.pf&&x.nr===0?PF[x.pf].ps:1)):{t:x.toCall>0?'call':'check'}):{t:pre};r.pre=pre;r.x=x;return r}
-const potT=tPot(),px={toCall:x.toCall,fr:x.toCall/Math.max(1,potT-x.toCall),canR,n:tAlive().length-1,pf:sp},k=classify(p.hole,T.board),pr=tPost(k,px),X=Math.random();
+function tBot(s){const p=T.p[s],x=tCtx(s),sp=x.pf=p.pf||aiV(p.hp),canR=tCanR(p,x.toCall),raise=to=>{const all=p.stack+p.bet;let v=Math.min(r2(Math.max(to,T.cur+T.minR)),all);if(all-v<.35*(tPot()+v-p.bet))v=all;return {t:'raise',to:v}};
+if(T.street===0){const pre=tPre(cls(p.hole[0],p.hole[1]),x);if(pre==='fold'&&x.toCall>0&&x.toCall/(tPot()+x.toCall)<=.2)return {t:'call',pre,pc:1,x};let r=pre==='raise'?(canR?raise(tPreSize(x,T.cur)*(x.pf&&x.nr===0?PF[x.pf].ps:1)):{t:x.toCall>0?'call':'check'}):{t:pre};r.pre=pre;r.x=x;return r}
+const potT=tPot(),px={toCall:x.toCall,fr:x.toCall/Math.max(1,potT-x.toCall),canR,n:tAlive().length-1,pf:sp},k=classify(p.hole,T.board),pr=x.toCall>0?botEqAct(p.hole,T.board,x.toCall,px.fr,canR,sp,Math.max(1,streetAgg(T.ra,T.street)),px.n,k):tPost(k,px),X=Math.random();
 const a=X<pr.raise?'raise':x.toCall>0?(X<pr.raise+pr.call?'call':'fold'):'check',tex=texture(T.board),sz=tex.wet==='dry'?.33:tex.wet==='medium'?.5:.66;
 const r=a==='raise'?raise(x.toCall>0?3*T.cur:potT*sz*(sp?PF[sp].sz:1)):{t:a};r.post=a;r.x=px;return r}
-function tNarrow(s,a){if(T.p[s].hp){if(a.t!=='fold')hhNarrow(s,a.t);return}const W=T.p[s].W;if(T.street===0){for(let i=0;i<1326;i++)if(W[i]&&tPre(ACLS[i],a.x)!==a.pre)W[i]=0;return}
+function tNarrow(s,a){if(a.pc)return;if(T.p[s].hp){if(a.t!=='fold')hhNarrow(s,a.t);return}const W=T.p[s].W;if(T.street===0){for(let i=0;i<1326;i++)if(W[i]&&tPre(ACLS[i],a.x)!==a.pre)W[i]=0;return}
 if(a.t==='fold')return;const b=T.board;for(let i=0;i<1326;i++){if(!W[i])continue;const p=ALLC[i];if(b.includes(p[0])||b.includes(p[1])){W[i]=0;continue}W[i]*=tPost(classify(p,b),a.x)[a.post]||0}}
 function tOthersCanAct(p){return T.p.some(q=>q!==p&&!q.folded&&!q.allin)}
 function tNeeds(q){if(q.folded||q.allin)return false;if(q.bet<T.cur)return true;return !q.acted&&tOthersCanAct(q)}
