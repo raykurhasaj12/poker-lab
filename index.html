@@ -211,7 +211,7 @@ main{min-width:0}
 .rph{display:flex;justify-content:space-between;align-items:center;gap:12px}.rph h2{font-size:26px}
 .rptable{min-height:380px}.rptable.many{min-height:440px}.rptable.many .rs{scale:.74}.rptable.many .rs.me{scale:.9}.rpt{font-weight:600;margin:10px 0 0}
 .optl{list-style:none;padding:0;margin:0 0 8px}.optl li{padding:4px 0}
-.nb{margin-left:auto;font-size:11px;font-weight:800;background:var(--red);color:#fff;border-radius:99px;padding:1px 8px;white-space:nowrap}.nb.done{background:rgba(127,127,127,.3);color:inherit}
+
 .stt td{vertical-align:top}.stt td:nth-child(2),.stt td:nth-child(3){white-space:nowrap}.stt td .note{font-size:12px;margin-top:2px}
 button.hbtn{min-height:34px;padding:4px 12px;font-size:14px}
 .spot .pot{color:#fff}
@@ -238,7 +238,7 @@ button.hbtn{min-height:34px;padding:4px 12px;font-size:14px}
 </style></head><body>
 <div class="shell">
 <aside class="side"><div class="brand"><h1><i>&spades;</i>Poker Lab</h1><p>Hold'em trainer with a live coach, drills and your own history.</p></div>
-<nav id="nav"><a href="#play"><i>&spades;</i>Play hands</a><a href="#ring"><i>&clubs;</i>Full table</a><a href="#cash"><i>&diams;</i>Cash game</a><a href="#preflop"><i>&hearts;</i>Preflop drill</a><a href="#odds"><i>%</i>Odds drill</a><a href="#spot"><i>&#9673;</i>Spot trainer</a><a href="#daily"><i>&#9733;</i>Daily puzzle<span class="nb" id="dbadge">new</span></a><a href="#review"><i>&#10004;</i>Review your session</a><a href="#study"><i>&#9998;</i>Study guide</a><a href="#history"><i>&#8634;</i>History</a><a href="#library"><i>&#10087;</i>Library</a></nav>
+<nav id="nav"><a href="#play"><i>&spades;</i>Play hands</a><a href="#ring"><i>&clubs;</i>Full table</a><a href="#cash"><i>&diams;</i>Cash game</a><a href="#preflop"><i>&hearts;</i>Preflop drill</a><a href="#odds"><i>%</i>Odds drill</a><a href="#spot"><i>&#9673;</i>Spot trainer</a><a href="#review"><i>&#10004;</i>Review your session</a><a href="#study"><i>&#9998;</i>Study guide</a><a href="#history"><i>&#8634;</i>History</a><a href="#library"><i>&#10087;</i>Library</a></nav>
 <div class="sidefoot"><div class="lab">Theme</div><div class="skins" id="skins"></div><button id="snd" type="button"></button></div></aside>
 <main>
 <section class="view band" id="v-play"><div class="wrap"><div class="sbar" id="sbar"></div><div data-ai="play"></div></div><div class="wrap pg">
@@ -260,7 +260,6 @@ button.hbtn{min-height:34px;padding:4px 12px;font-size:14px}
 
 <section class="view band" id="v-review"><div class="wrap" id="rvw"></div></section>
 <section class="view band" id="v-spot"><div class="wrap" id="spotw"></div></section>
-<section class="view band" id="v-daily"><div class="wrap" id="dailyw"></div></section>
 
 <section class="view band" id="v-preflop"><div class="wrap">
 <div data-ai="pre"></div><div class="pills" id="pfil"></div>
@@ -514,7 +513,7 @@ function pfRows(L){return L&&L.length?'<div class="mix"><div class="mt">Who you 
 const AIPOS=['UTG','HJ','CO','BTN','SB','BB'],AIMIX={UTG:'nit',HJ:'tag',CO:'lag',BTN:'maniac',SB:'station',BB:'std'};
 const AIS={play:{one:'Your opponent',w:'Changes start with the next hand.'},ring:{pos:AIPOS,seat:1,w:'Changes start with the next hand.'},cash:{pos:AIPOS,seat:1,w:'Changes start with the next hand.'},
 pre:{pos:AIPOS,w:'The correct answers shift with who raised, or who is still to act behind you. Mistakes made here are not added to your standard mistake list.'},odds:{one:'The player betting',w:'Their betting range changes, so the right call changes too.'},
-spot:{pos:['BTN','BB'],w:'You play one of these seats. The other one uses its profile.'},daily:{pos:['BTN','BB'],w:'You play one of these seats. The other one uses its profile. Once you have answered, changes count from tomorrow.'},
+spot:{pos:['BTN','BB'],w:'You play one of these seats. The other one uses its profile.'},
 review:{one:'How your opponents play',w:'Used to read your opponents\' ranges when you add hands. Hands already added keep their grades: to regrade a session, remove it and add it again.'}};
 function aiCfg(s){const A=P.ai=P.ai||{};if(!A[s])A[s]={on:false};const c=A[s];if(AIS[s].pos){c.pos=c.pos||{...AIMIX};if(AIS[s].seat){c.by='seat';c.seat=c.seat||['','nit','maniac','station','tag','lag']}}else c.v=c.v||'station';aiMig(s,c);return c}
 const aiV=k=>k&&k!=='std'&&PF[k]?k:null;
@@ -535,7 +534,7 @@ const t=TG[s==='cash'?'cash':'fixed'];if(!t)return;if(!t.over)t.p.forEach(q=>{if
 let RSC=0;
 function resetChips(){RSC=0;const C=P.cash;if(C)C.seats.forEach(z=>z.stack=100);TG.cash=null;const o=T;tNew('cash');if(location.hash!=='#cash'&&o&&o!==TG.cash)T=o;save('profile')}
 const aiKey=s=>{const c=aiCfg(s);return c.on?AIS[s].pos.map(p=>c.pos[p]).join():''};
-function aiApply(s){save('profile');if(s==='pre')newPre();else if(s==='odds')newOdds();else if(s==='spot')newSpot();else if(s==='daily')renderDaily()}
+function aiApply(s){save('profile');if(s==='pre')newPre();else if(s==='odds')newOdds();else if(s==='spot')newSpot();}
 const aiSel=(k,v)=>'<select data-aik="'+k+'">'+PFK.map(x=>'<option value="'+x+'"'+(x===v?' selected':'')+'>'+PF[x].n+'</option>').join('')+'</select>';
 const AIO={};// which panels are open for editing
 const aiNm=(s,i)=>{const t=TG[s==='cash'?'cash':'fixed'];return t?t.p[i].n:TNAMES[i]};
@@ -793,7 +792,7 @@ syncDrills();
 if(SV.mode==='db'&&fromLocal){for(const s of P.sessions.concat(P.rs))if(HANDS[s.id])SV.dirty.add(s.id);SV.dirty.add('profile')}
 if(mS.length||mM.length||mP.total||mO.total||mR.length){SV.dirty.add('profile');mS.forEach(s=>SV.dirty.add(s.id))}
 flush();aiLoaded();refreshAll()}
-function refreshAll(){render();const o=T;for(const m of ['fixed','cash'])if(TG[m]){T=TG[m];tRender()}T=o;if(location.hash==='#cash'&&!TG.cash)tNew('cash');else if(location.hash==='#cash')T=TG.cash;renderSbar();if(PD.s)renderPre();const v=location.hash.slice(1);if(v==='odds'&&OD.hole)renderOdds();if(v==='history')renderHist();if(v==='library')renderLib();if(v==='spot')renderSpotV();if(v==='daily')renderDaily();if(v==='review')renderReview();dailyBadge()}
+function refreshAll(){render();const o=T;for(const m of ['fixed','cash'])if(TG[m]){T=TG[m];tRender()}T=o;if(location.hash==='#cash'&&!TG.cash)tNew('cash');else if(location.hash==='#cash')T=TG.cash;renderSbar();if(PD.s)renderPre();const v=location.hash.slice(1);if(v==='odds'&&OD.hole)renderOdds();if(v==='history')renderHist();if(v==='library')renderLib();if(v==='spot')renderSpotV();if(v==='review')renderReview()}
 
 // ---------- sessions ----------
 function curS(){return P.sessions.find(s=>s.id===P.cur)||null}
@@ -1194,7 +1193,6 @@ if(RP.retry!=null){if(RP.pick==null&&/^[1-9]$/.test(k)){const b=RP.el.querySelec
 if(k==='ArrowRight'||k==='ArrowLeft'){const b=RP.el.querySelector('[data-st="'+(k==='ArrowRight'?1:-1)+'"]');if(b)b.click();return true}return false}
 
 // ---------- spot trainer ----------
-function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}}
 function shufR(R){const d=[...Array(52).keys()];for(let i=51;i>0;i--){const j=R()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}return d}
 function spJudge(o,c){const t=o.t,valT=.65,rT=.7;
 if(c.toCall>0){const E=pct(c.eq),N=pct(c.need),d=c.eq-c.need,close=Math.abs(d)<.03,ev=c.eq*c.potT-(1-c.eq)*c.toCall,EV=' Calling averages '+(ev>=0?'+':'')+ev.toFixed(1)+'bb.';
@@ -1245,17 +1243,8 @@ el.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{SPF.sc=b.dataset.sc;n
 el.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{SPF.a=+b.dataset.pk;const ok=SPF.a===bestIdx(sp.o)||sp.o[SPF.a][1]==='good';P.spot.t++;if(ok)P.spot.r++;const by=P.spot.by[sp.sc]=P.spot.by[sp.sc]||{r:0,t:0};by.t++;if(ok)by.r++;save('profile');renderSpotV()});
 const nx=el.querySelector('[data-nx]');if(nx)nx.onclick=newSpot;renderAi()}
 
-// ---------- daily puzzle ----------
+// local date as YYYY-MM-DD
 const dkey=d=>(d||new Date()).toLocaleDateString('en-CA');
-function dailyGen(key){let h=2166136261;for(const ch of key)h=Math.imul(h^ch.charCodeAt(0),16777619);let pick=null;
-for(let i=0;i<40;i++){const sp=spGen(mulberry(h+i*7919),{pf:aiCfg('daily').on?aiCfg('daily').pos:null});const b=sp.o[bestIdx(sp.o)];if(b[1]==='good'&&sp.o.some(o=>o[2]>=1)&&sp.eq>.25&&sp.eq<.85){pick=sp;break}pick=pick||sp}return pick}
-function renderDaily(){const el=document.getElementById('dailyw');if(!el)return;const key=dkey();if(!P.daily||P.daily.d!==key||(P.daily.a==null&&(P.daily.pk||'')!==aiKey('daily'))){const old=P.daily||{};P.daily={d:key,pk:aiKey('daily'),p:dailyGen(key),a:null,st:old.st||0,last:old.last||null,best:old.best||0,n:old.n||0,ok:old.ok||0}}
-const D=P.daily,yest=dkey(new Date(Date.now()-864e5)),live=D.last===key||D.last===yest?D.st:0;
-el.innerHTML='<h2 style="font-size:28px;margin-bottom:6px">Daily puzzle</h2><p class="note">'+new Date().toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'})+'. One new spot every day. Solve it each day to build your streak.</p><div data-ai="daily"></div>'+
-'<div class="stats" style="margin:12px 0"><div><b>'+live+'</b><span>Day streak</span></div><div><b>'+(D.best||0)+'</b><span>Best streak</span></div><div><b>'+(D.n||0)+'</b><span>Puzzles done</span></div><div><b>'+(D.n?Math.round(D.ok/D.n*100):0)+'%</b><span>Solved first try</span></div></div>'+
-'<div class="drill"><div>'+spotBoxH(D.p,D.a,null)+(D.a!=null?'<p class="note" style="margin-top:12px">Come back tomorrow for a new puzzle. Want more now? Try the <a href="#spot">Spot trainer</a>.</p>':'')+'</div><div>'+spotFbH(D.p,D.a)+'</div></div>';
-el.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{if(D.a!=null)return;D.a=+b.dataset.pk;const ok=D.p.o[D.a][1]==='good';D.st=D.last===yest?(D.st||0)+1:1;D.last=key;D.best=Math.max(D.best||0,D.st);D.n=(D.n||0)+1;if(ok)D.ok=(D.ok||0)+1;save('profile');renderDaily();dailyBadge()});renderAi()}
-function dailyBadge(){const b=document.getElementById('dbadge');if(!b)return;const D=P.daily,key=dkey(),yest=dkey(new Date(Date.now()-864e5));const done=D&&D.d===key&&D.a!=null,st=D&&(D.last===key||D.last===yest)?D.st:0;b.textContent=done?'✓ '+st:st?String(st):'new';b.title=done?'Done today. Streak: '+st+' day'+(st===1?'':'s'):st?'Streak: '+st+' day'+(st===1?'':'s')+'. Solve today to keep it.':'Today\'s puzzle is waiting';b.className='nb'+(done?' done':'')}
 
 // ---------- review your session: PokerStars hand history import ----------
 const hhN=s=>parseFloat(String(s).replace(/,/g,'')),hhCard=c=>R.indexOf(c[0])*4+'shdc'.indexOf(c[1]),hhCards=s=>s.trim().split(/\s+/).map(hhCard);
@@ -1416,9 +1405,8 @@ function evH(){const L=P.sessions.filter(s=>s.evh);const ev=L.reduce((a,s)=>a+(s
 return '<h3>Where your chips go</h3><div class="stats"><div><b class="neg">'+r1(ev)+'</b><span>bb lost to mistakes</span></div><div><b>'+r1(ev/hn*100)+'</b><span>bb lost per 100 hands</span></div><div><b>'+lb[0]+'</b><span>Inaccuracies</span></div><div><b>'+lb[1]+'</b><span>Mistakes</span></div><div><b>'+lb[2]+'</b><span>Blunders</span></div></div><p class="note">An inaccuracy costs under 1bb, a mistake 1–4bb, a blunder more. Fix blunders first: one can cost more than twenty inaccuracies. Costs are estimates from your equity, the price and the coach\'s rules, not a solver.</p>'+
 (big.length?'<h3>Costliest recent decisions</h3><div class="scroll"><table><thead><tr><th>Hand</th><th>Street</th><th style="text-align:left">You chose</th><th>Cost</th><th></th></tr></thead><tbody>'+big.map((b,i)=>'<tr><td><span class="cards" style="justify-content:flex-start">'+b.h.map(c=>cardH(c,'sm')).join('')+'</span></td><td>'+esc(b.st)+'</td><td style="text-align:left">'+esc(b.l)+'</td><td>'+gradeTag('leak',b.e)+'</td><td><button class="hbtn" data-bg="'+i+'">Retry</button></td></tr>').join('')+'</tbody></table></div>':'')}
 addEventListener('keydown',e=>{if(rpKey(e)){e.preventDefault();e.stopImmediatePropagation();return}if(RP.R&&!RP.el.hidden)return;
-if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.ctrlKey||e.metaKey||e.altKey)return;const v=location.hash.slice(1),w=v==='spot'?'spotw':v==='daily'?'dailyw':null;if(!w)return;
+if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.ctrlKey||e.metaKey||e.altKey)return;const v=location.hash.slice(1),w=v==='spot'?'spotw':null;if(!w)return;
 const el=document.getElementById(w);let b=null;if(/^[1-9]$/.test(e.key))b=el.querySelector('[data-pk="'+(+e.key-1)+'"]');else if(e.key==='Enter'||e.key===' ')b=el.querySelector('[data-nx]');if(b&&e.target.tagName!=='BUTTON'){e.preventDefault();b.click()}});
-dailyBadge();
 // ---------- chips, motion, sound, themes ----------
 const DEN=[[100,'#1c1c22','#e9b949'],[25,'#1f8a4c','#fff'],[5,'#d7263d','#fff'],[1,'#2f6fd6','#fff'],[.5,'#f2f2f2','#d7263d']];
 function discs(a){const o=[];a=Math.round(a*2)/2;for(const [d,c,s] of DEN)while(a>=d-1e-9&&o.length<8){o.push([c,s]);a-=d}if(!o.length)o.push(DEN[4].slice(1));return o}
@@ -1460,9 +1448,9 @@ tRender=fxWrap(tRender,()=>T&&tEl('tbl'),()=>T&&{id:T.mode+T.hid,over:T.over,log
 addEventListener('pointerdown',()=>ac(),{once:true});addEventListener('keydown',()=>ac(),{once:true});
 if(UI.skin&&UI.skin!=='classic')document.documentElement.dataset.skin=UI.skin;renderSide();
 // ---------- routing, keys, state ----------
-const views=['play','ring','cash','spot','daily','review','preflop','odds','study','history','library'];
-function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'play';views.forEach(x=>document.getElementById('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
-if(v==='preflop'&&!PD.s)newPre();if(v==='review')renderReview();if(v==='spot')renderSpotV();if(v==='daily')renderDaily();if(v==='history')renderHist();if(v==='library')renderLib();if(v==='ring'||v==='cash'){const m=v==='cash'?'cash':'fixed';if(TG[m]){T=TG[m];tRender()}else if(m==='cash'&&SV.mode==='loading'){document.getElementById('ktbl').innerHTML='<p class="note" style="padding:20px">Loading your saved table…</p>'}else tNew(m)}if(v==='odds'&&!OD.hole)newOdds();renderAi()}
+const views=['play','ring','cash','spot','review','preflop','odds','study','history','library'];
+function route(){if(location.hash==='#daily')history.replaceState(null,'','#spot');const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'play';views.forEach(x=>document.getElementById('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
+if(v==='preflop'&&!PD.s)newPre();if(v==='review')renderReview();if(v==='spot')renderSpotV();if(v==='history')renderHist();if(v==='library')renderLib();if(v==='ring'||v==='cash'){const m=v==='cash'?'cash':'fixed';if(TG[m]){T=TG[m];tRender()}else if(m==='cash'&&SV.mode==='loading'){document.getElementById('ktbl').innerHTML='<p class="note" style="padding:20px">Loading your saved table…</p>'}else tNew(m)}if(v==='odds'&&!OD.hole)newOdds();renderAi()}
 addEventListener('hashchange',route);
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.ctrlKey||e.metaKey||e.altKey)return;const v=location.hash.slice(1)||'play';const k=e.key.toLowerCase();
 const box={play:'acts',ring:'racts',cash:'kacts'}[v];if(box){if(e.target.tagName==='BUTTON'&&(k==='enter'||k===' '))return;const bs=[...document.getElementById(box).querySelectorAll('button')];if(!bs.length)return;let b=null;
