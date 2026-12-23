@@ -1,6 +1,6 @@
 # Poker Lab
 
-A free, browser-based No-Limit Hold'em trainer with a live coach. No sign-up and nothing to install: open the page and play.
+A free, browser-based No-Limit Hold'em trainer with a live coach. No sign-up and nothing to install: open the page and play. Works on phones and computers.
 
 **Play it here:** https://raykurhasaj12.github.io/poker-lab/
 

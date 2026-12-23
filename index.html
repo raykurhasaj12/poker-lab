@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Poker Lab Trainer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
@@ -186,8 +186,7 @@ kbd{font:600 11px Inter,sans-serif;border:1px solid currentColor;border-radius:4
 .skins button.on{outline:3px solid var(--accent);outline-offset:2px}
 #snd{background:rgba(255,255,255,.08);color:inherit;border-color:rgba(255,255,255,.2);font-size:14px;min-height:38px;padding:6px 12px;text-align:left}
 main{min-width:0}
-@media(max-width:880px){.shell{grid-template-columns:minmax(0,1fr)}.side{height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px 12px;gap:8px}.brand p,.sidefoot .lab{display:none}.brand h1{font-size:22px}
-.side nav{flex-direction:row;overflow-x:auto;flex-wrap:nowrap;order:3;width:100%}.side nav a{white-space:nowrap;padding:8px 10px;gap:6px;flex:none}.rchip .cpile{display:none}.sidefoot{margin:0 0 0 auto;flex-direction:row;align-items:center}.skins button{width:26px;height:26px}}
+
 /* ---- themes ---- */
 :root[data-skin=night]{color-scheme:dark;--bg:#0e1116;--ink:#e8ecf1;--mut:#97a3b1;--line:#262d37;--panel:#161b23;--felt:#1d6b47;--felt2:#0b3523;--wood:#16181c;--red:#e0353f;--call:#2fae6f;--good:#4fd18b;--bad:#ff6b7a;--ok:#f0c35a;--side:#0a0c10;--sideink:#dfe5ec;--accent:#e9b949;--accentink:#1b1300}
 :root[data-skin=royal]{color-scheme:light;--bg:#f5f7fb;--ink:#121a2b;--mut:#56627a;--line:#d8deea;--panel:#ffffff;--felt:#2463a8;--felt2:#123a6b;--wood:#2a2f3d;--red:#d92f3e;--call:#1f7ae0;--good:#15803d;--bad:#c2263a;--ok:#a16207;--side:#101c36;--sideink:#e3e9f6;--accent:#f5b301;--accentink:#1a1300}
@@ -235,27 +234,90 @@ button.hbtn{min-height:34px;padding:4px 12px;font-size:14px}
 .rs.fold.peeked{opacity:.85}.card.peek{box-shadow:0 0 0 2px var(--accent)}
 .rvcal{max-width:380px;border:1px solid var(--line);border-radius:12px;padding:10px;margin:0 0 14px;background:var(--panel)}.rvcal .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.rvcal .g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
 .rvcal .g span{font-size:13px;color:var(--mut);min-height:38px;display:flex;align-items:center;justify-content:center}.rvcal .g span.wd{min-height:22px;font-weight:600}.rvcal .g button{min-height:38px;min-width:0;padding:0;font-size:14px;font-weight:700;border:2px solid var(--accent);background:transparent;color:var(--ink);border-radius:9px}.rvcal .g button:hover{background:var(--accent);color:#111}.rvcal .g button.on{background:var(--accent);color:#111}
+/* ---- phone ---- */
+.mtop,.tabs,.scrim,.mini{display:none}button,a,select,summary,label{touch-action:manipulation}
+@media (max-width:880px),(max-width:960px) and (max-height:500px){
+:root{--tabs:calc(56px + env(safe-area-inset-bottom))}
+.shell{display:block;min-height:0}main{padding-bottom:var(--tabs)}
+.band{padding:12px max(12px,env(safe-area-inset-right)) 24px max(12px,env(safe-area-inset-left))}
+.mtop{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--side);color:var(--sideink);padding:calc(8px + env(safe-area-inset-top)) 16px 8px;min-height:44px}
+.mtop b{font:800 19px Archivo,Inter,sans-serif;letter-spacing:-.02em}.mtop b i{font-style:normal;color:var(--accent);margin-right:6px}.mtop span{font-weight:600;font-size:14px;opacity:.85}
+:root[data-skin=clean] .mtop{border-bottom:1px solid var(--line)}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:50;margin:0;gap:0;background:var(--side);color:var(--sideink);padding:0 4px env(safe-area-inset-bottom);border-top:1px solid rgba(127,127,127,.3)}
+.tabs a,.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:55px;min-height:0;padding:0;border:0;border-radius:10px;background:none;color:inherit;font:600 12px Inter,sans-serif;text-decoration:none;opacity:.78}
+.tabs a:hover{background:none}.tabs i{font-style:normal;font-size:19px;line-height:1.15;width:46px;text-align:center;border-radius:99px}
+.tabs .on{background:none;color:inherit;opacity:1}.tabs .on i{background:var(--accent);color:var(--accentink)}
+.side{position:fixed;left:0;right:0;top:auto;bottom:var(--tabs);height:auto;max-height:calc(100dvh - var(--tabs) - 40px);z-index:45;border-radius:18px 18px 0 0;padding:18px 16px;gap:16px;transform:translateY(105%);visibility:hidden;transition:transform .2s ease,visibility 0s .2s}
+.side .brand{display:none}body.more .side{transform:none;visibility:visible;transition:transform .2s ease}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:44}body.more .scrim{display:block}
+.side nav{display:grid;grid-template-columns:1fr 1fr;gap:6px}.side nav a{padding:10px 12px;min-height:48px;background:rgba(127,127,127,.14)}.side nav a.on{background:var(--accent)}
+.sidefoot{margin:0}.skins{gap:12px}.skins button{width:38px;height:38px}#snd{min-height:44px;text-align:center}
+.rchip .cpile{display:none}
+/* the thing you play or answer comes first, settings after it */
+#v-play.on,#v-ring.on,#v-cash.on,#v-odds.on{display:flex;flex-direction:column;gap:16px}
+#v-play>.wrap,#v-ring>.wrap,#v-cash>.wrap,#v-odds>.wrap{width:100%}
+#v-play>.wrap:first-child,#v-ring>.wrap:first-child,#v-cash>.wrap:first-child,#v-odds>.wrap:first-child{order:2}
+#v-preflop>.wrap,#spotw{display:flex;flex-direction:column}#v-preflop [data-ai],#spotw>[data-ai]{order:5;margin-top:20px}#pmist{order:4}#spotw>h2{display:none}#spotw>.note{order:4;margin:14px 0 0}#spotw .spot{gap:8px;padding:14px 16px}#spotw .pills{margin-bottom:8px}#spotw .spot .card.big{--w:44px}
+.drill{gap:14px}.drill>div{display:contents}
+.drill .actions{order:9;position:sticky;bottom:var(--tabs);z-index:10;margin:0 -12px;padding:10px 12px;background:var(--bg);border-top:1px solid var(--line)}.drill .actions button{flex:1 1 auto;min-height:48px;padding:8px 10px}
+.spot .cards .card.big{--w:58px}
+.aibar,.sbar{margin-bottom:12px}
+select,input,textarea,.aig select,.rvdrop textarea{font-size:16px}
+kbd,.keys,#pacts .note{display:none}
+.pills{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-12px;padding-inline:12px}.pills::-webkit-scrollbar{display:none}.pills button{flex:none;min-height:42px}#rvw .pills{flex-wrap:wrap}
+.rvpick select{flex:1 1 100%;min-height:44px}
+.rpm{padding:0;place-items:end stretch}.rpbox{width:100%;max-height:96dvh;border-radius:18px 18px 0 0;padding:14px 12px calc(14px + env(safe-area-inset-bottom))}
+.hand-r{padding:12px}.hr-h{gap:8px 12px}
+}
+@media (max-width:600px),(max-width:960px) and (max-height:500px){
+.mini{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:36px;padding:4px 2px;border:0;background:none;font:600 14px Inter,sans-serif;color:var(--ink);text-align:left}
+.mini span{display:flex;gap:6px;align-items:center;overflow:hidden;white-space:nowrap}.mini em{font-style:normal;color:var(--mut);flex:none}
+.dock{position:sticky;bottom:var(--tabs);z-index:12;background:var(--bg);margin:0 -12px;padding:2px 12px 8px;border-bottom:1px solid var(--line)}
+.dock .actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;min-height:104px;align-content:end}
+.dock .actions button{min-height:48px;padding:4px;font-size:14px;line-height:1.2}
+.dock .actions>.msg,.dock .actions>.note,.dock .actions>.go{grid-column:1/-1;text-align:center}.dock .actions>.msg{font-size:14px;line-height:1.35}.dock .actions>.note{align-self:center;padding-block:36px}.dock .actions>.keys{display:none}
+#v-play,#v-ring,#v-cash{padding-top:8px}
+.table,#rtbl,#ktbl{aspect-ratio:auto;min-height:0;height:clamp(396px,calc(100dvh - var(--tabs) - 206px),620px)}
+.table{padding:12px 10px;border-width:9px;border-radius:90px;gap:4px}.table .card{--w:clamp(38px,calc(7.4dvh - 6px),54px)}.table .ppile{min-height:0}.table .bchip{min-height:28px}.table .seat{gap:4px}.table .mid{gap:4px}
+#rtbl .rfelt,#ktbl .rfelt{inset:9% 5% 7%}
+#rtbl .rs,#ktbl .rs{min-width:80px;max-width:86px;padding:4px 5px;gap:1px}#rtbl .rs .rla,#ktbl .rs .rla{font-size:12px;min-height:14px;white-space:normal;line-height:1.2}
+#rtbl .rmid .card,#ktbl .rmid .card{--w:34px}#rtbl .rmid .ppile,#ktbl .rmid .ppile{min-height:0}
+#rtbl .rs:not(.me) .card,#ktbl .rs:not(.me) .card{--w:24px}#rtbl .rs.fold:not(.peeked):not(.me) .cards,#ktbl .rs.fold:not(.peeked):not(.me) .cards{display:none}
+#rtbl .rs .peekb,#ktbl .rs .peekb{top:auto;bottom:-10px;left:-10px}:is(#rtbl,#ktbl) .rs:is([data-seat=s4],[data-seat=s5]) .peekb{left:auto;right:-10px}
+#rtbl .rs[data-seat=s3],#ktbl .rs[data-seat=s3]{top:0!important;transform:translate(-50%,4px)}
+#rtbl .rs.me,#ktbl .rs.me{display:grid;grid-template-columns:auto auto;column-gap:10px;width:max-content;max-width:none;align-items:center;justify-items:start;padding:6px 12px 6px 8px}#rtbl .rs.me .cards,#ktbl .rs.me .cards{grid-column:1;grid-row:1/5}#rtbl .rs.me .card,#ktbl .rs.me .card{--w:46px}#rtbl .rs.me>:not(.cards):not(.dbtn),#ktbl .rs.me>:not(.cards):not(.dbtn){grid-column:2}
+.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.coach{padding:14px}.coach .stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.coach .stats div{padding:6px}.coach .stats b{font-size:18px}.coach .stats span{font-size:12px}
+}
+@media (max-width:600px) and (max-height:740px){body[data-v=play] .mtop,body[data-v=ring] .mtop,body[data-v=cash] .mtop{display:none}.table,#rtbl,#ktbl{height:clamp(380px,calc(100dvh - var(--tabs) - 172px),620px)}}
+@media (min-width:601px) and (max-width:960px) and (max-height:500px){
+body[data-v=play] .mtop,body[data-v=ring] .mtop,body[data-v=cash] .mtop{display:none}
+.pg>div:first-child{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:12px;align-items:end}.pg>div:first-child>.rev{grid-column:1/-1;margin-top:4px}
+.table,#rtbl,#ktbl{height:max(300px,calc(100dvh - var(--tabs) - 16px))}.dock{margin:0;padding:0;border:0}.dock .actions{grid-template-columns:repeat(2,minmax(0,1fr))}.table .card{--w:34px}#rtbl .rs,#ktbl .rs{scale:.9}#rtbl .rs.me,#ktbl .rs.me{scale:1}
+}
+@media(prefers-reduced-motion:reduce){.side{transition:none!important}}
 </style></head><body>
 <div class="shell">
-<aside class="side"><div class="brand"><h1><i>&spades;</i>Poker Lab</h1><p>Hold'em trainer with a live coach, drills and your own history.</p></div>
+<header class="mtop"><b><i>&spades;</i>Poker Lab</b><span id="mttl"></span></header><div class="scrim" id="scrim"></div>
+<aside class="side" id="side"><div class="brand"><h1><i>&spades;</i>Poker Lab</h1><p>Hold'em trainer with a live coach, drills and your own history.</p></div>
 <nav id="nav"><a href="#play"><i>&spades;</i>Play hands</a><a href="#ring"><i>&clubs;</i>Full table</a><a href="#cash"><i>&diams;</i>Cash game</a><a href="#preflop"><i>&hearts;</i>Preflop drill</a><a href="#odds"><i>%</i>Odds drill</a><a href="#spot"><i>&#9673;</i>Spot trainer</a><a href="#review"><i>&#10004;</i>Review your session</a><a href="#study"><i>&#9998;</i>Study guide</a><a href="#history"><i>&#8634;</i>History</a><a href="#library"><i>&#10087;</i>Library</a></nav>
 <div class="sidefoot"><div class="lab">Theme</div><div class="skins" id="skins"></div><button id="snd" type="button"></button></div></aside>
+<nav class="tabs" id="tabs" aria-label="Main"><a href="#play"><i>&spades;</i>Play</a><a href="#ring"><i>&clubs;</i>Table</a><a href="#cash"><i>&diams;</i>Cash</a><a href="#review"><i>&#10004;&#xFE0E;</i>Review</a><button type="button" id="mbtn" aria-expanded="false" aria-controls="side"><i>&#9776;</i>More</button></nav>
 <main>
 <section class="view band" id="v-play"><div class="wrap"><div class="sbar" id="sbar"></div><div data-ai="play"></div></div><div class="wrap pg">
 <div>
 <div class="table" id="tbl"></div>
-<div class="actions" id="acts"></div>
+<div class="dock"><button type="button" class="mini" id="mini"></button><div class="actions" id="acts"></div></div>
 <div class="rev" id="rev"></div>
 </div>
 <aside class="coach" id="coach"></aside>
 </div></section>
 
 <section class="view band" id="v-ring"><div class="wrap"><div class="sbar" id="rsbar"></div><div data-ai="ring"></div></div><div class="wrap pg">
-<div><div class="rtable" id="rtbl"></div><div class="actions" id="racts"></div><div class="rev" id="rrev"></div></div>
+<div><div class="rtable" id="rtbl"></div><div class="dock"><button type="button" class="mini" id="rmini"></button><div class="actions" id="racts"></div></div><div class="rev" id="rrev"></div></div>
 <aside class="coach" id="rcoach"></aside></div></section>
 
 <section class="view band" id="v-cash"><div class="wrap"><div class="sbar" id="ksbar"></div><div data-ai="cash"></div></div><div class="wrap pg">
-<div><div class="rtable" id="ktbl"></div><div class="actions" id="kacts"></div><div class="rev" id="krev"></div></div>
+<div><div class="rtable" id="ktbl"></div><div class="dock"><button type="button" class="mini" id="kmini"></button><div class="actions" id="kacts"></div></div><div class="rev" id="krev"></div></div>
 <aside class="coach" id="kcoach"></aside></div></section>
 
 <section class="view band" id="v-review"><div class="wrap" id="rvw"></div></section>
@@ -646,6 +708,11 @@ o.push({t:'raise',to:mx,l:`All-in ${fmt(mx)}`,c:'raise'})}return o}
 function heroAct(i){if(!S||S.over||S.to!=='hero')return;const os=heroOpts(),o=os[i],c=S.coach,gs=gradeAll(os,c,judge,S.street===0,S.cur),[,k,e,m]=gs[i];
 S.dec.push({st:['Preflop','Flop','Turn','River'][S.street],l:o.l,eq:c.eq,need:c.need,k,m,e,x:decX(gs,i,c,S.ra.length)});
 doAct('hero',o.t,o.to)}
+function mini(p){const g=i=>document.getElementById(p+i),m=g('mini');if(!m)return;const C=g('coach'),R=g('rev'),over=!!g('acts').querySelector('.go'),mt=C.querySelector('.meter'),tags=[...R.querySelectorAll('li .tag')];let t='',l='Coach ›',to=C;
+if(over){t=tags.length?tags.slice(-3).map(x=>x.outerHTML).join(''):'No decisions to grade';l='Review ›';to=R}
+else if(mt){const n=mt.querySelector('.nl');t='Equity '+mt.previousElementSibling.querySelector('b').textContent+(n?' · '+n.textContent:'')}
+else if(C.querySelector('.adv'))t='Folded to you';else if(tags.length){t=tags.slice(-3).map(x=>x.outerHTML).join('');l='Review ›';to=R}
+m.innerHTML='<span>'+t+'</span><em>'+l+'</em>';m.onclick=()=>to.scrollIntoView({behavior:FX.rm?'auto':'smooth',block:'start'})}
 const EYE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const peekB=(id,n,on)=>'<button class="peekb" data-peek="'+id+'" aria-pressed="'+!!on+'" title="'+(on?'Hide ':'Peek at ')+esc(n)+'\'s cards" aria-label="'+(on?'Hide ':'Peek at ')+esc(n)+'\'s cards">'+EYE+'</button>';
 function render(){if(!S)return;const h=S.hero,b=S.bot,showB=S.over&&S.show;
@@ -671,7 +738,7 @@ ${c.tex?`<div class="row"><span>Board</span><b>${c.tex.d} (${c.tex.wet})</b></di
 ${c.spr!=null?`<div class="row"><span>Stack-to-pot ratio</span><b>${c.spr.toFixed(1)}</b></div>`:''}
 <div class="adv">${c.adv}</div><p class="whyp"><b>Why:</b> ${c.why}</p>${S.hp?'<p class="note">Profiles are hidden, so the coach assumes a balanced player. If your read says otherwise, trust it: a good adjustment can still be graded as a mistake here.</p>':''}<p class="note">Equity comes from simulating thousands of run-outs. Real opponents' ranges vary, so treat it as a guide.</p>${termsH(c.terms)}`}
 else C.innerHTML=`<h3>Coach</h3>${st}<p class="note">${S.over?'Hand over. Check the review below the table, then deal the next one.':'Waiting for the bot to act.'}</p>`;
-{const pb=document.querySelector('#tbl [data-peek]');if(pb)pb.onclick=()=>{S.pk=!S.pk;if(S.pk&&!S.pkd){S.pkd=1;S.log.push("You peeked at the bot's cards.")}render();const r=document.querySelector('#tbl [data-peek]');if(r)r.focus()}}renderSbar();document.getElementById('rev').innerHTML=`<h3>Hand review</h3>${S.dec.length?`<ol>${S.dec.map(d=>`<li>${gradeTag(d.k,d.e)} <b>${d.st}: ${d.l}</b>. ${d.m}</li>`).join('')}</ol>`:'<p class="note">Your decisions will be graded here.</p>'}<p class="note">${S.log.join(' ')}</p>`}
+{const pb=document.querySelector('#tbl [data-peek]');if(pb)pb.onclick=()=>{S.pk=!S.pk;if(S.pk&&!S.pkd){S.pkd=1;S.log.push("You peeked at the bot's cards.")}render();const r=document.querySelector('#tbl [data-peek]');if(r)r.focus()}}renderSbar();document.getElementById('rev').innerHTML=`<h3>Hand review</h3>${S.dec.length?`<ol>${S.dec.map(d=>`<li>${gradeTag(d.k,d.e)} <b>${d.st}: ${d.l}</b>. ${d.m}</li>`).join('')}</ol>`:'<p class="note">Your decisions will be graded here.</p>'}<p class="note">${S.log.join(' ')}</p>`;mini('')}
 
 // ---------- preflop drill ----------
 const PD={f:'all',s:null,h:null,cards:null,ans:null,right:0,total:0,streak:0,best:0};
@@ -1098,7 +1165,7 @@ C.innerHTML='<h3>Coach</h3>'+st+'<div class="row"><span>Your hand</span><b>'+c.m
 (c.tex?'<div class="row"><span>Board</span><b>'+c.tex.d+' ('+c.tex.wet+')</b></div>':'')+
 '<div class="adv">'+c.adv+'</div><p class="whyp"><b>Why:</b> '+c.why+'</p>'+(T.p.some(q=>q.hp)?'<p class="note">Profiles are hidden, so the coach assumes a balanced player. If your read says otherwise, trust it: a good adjustment can still be graded as a mistake here.</p>':'')+how+termsH(c.terms)}
 else C.innerHTML='<h3>Coach</h3>'+st+'<p class="note">'+(T.over?'Hand over. Check the review below the table, then deal the next one.':'Waiting for '+T.p[T.to].n+'.')+'</p>'+how;
-tEl('rev').innerHTML='<h3>Hand review</h3>'+(T.dec.length?'<ol>'+T.dec.map(d=>'<li>'+gradeTag(d.k,d.e)+' <b>'+d.st+': '+d.l+'</b>. '+esc(d.m)+'</li>').join('')+'</ol>':'<p class="note">Your decisions will be graded here.</p>')+'<p class="note">'+esc(T.log.join(' '))+'</p>'}
+tEl('rev').innerHTML='<h3>Hand review</h3>'+(T.dec.length?'<ol>'+T.dec.map(d=>'<li>'+gradeTag(d.k,d.e)+' <b>'+d.st+': '+d.l+'</b>. '+esc(d.m)+'</li>').join('')+'</ol>':'<p class="note">Your decisions will be graded here.</p>')+'<p class="note">'+esc(T.log.join(' '))+'</p>';mini(T.mode==='cash'?'k':'r')}
 
 const KEYS='<span class="note keys">Keys: F fold · C check/call · R first raise · A all-in · 1–9 any button · Enter next hand</span>';
 // ---------- EV-loss grading ----------
@@ -1227,7 +1294,7 @@ function spotBoxH(sp,a,nextLbl){const st=['','Flop','Turn','River'][sp.street];
 return '<div class="spot"><span class="note" style="color:#d4ecdf">'+st+' · you are '+sp.pos+' · 100bb stacks</span><div class="note" style="color:#d4ecdf">'+sp.line.map(esc).join('<br>')+'</div>'+(sp.pf?'<div class="note" style="color:#d4ecdf">'+sp.vn+' is a '+pfB(sp.pf)+' '+PF[sp.pf].d+'</div>':'')+
 '<div class="cards">'+sp.board.map(c=>cardH(c)).join('')+'</div><div class="pot">Pot '+fmt(sp.potT)+'</div><p style="margin:0;font-weight:600">'+esc(sp.vtxt)+'</p><div><div class="note" style="color:#d4ecdf">Your hand</div><div class="cards">'+sp.hole.map(c=>cardH(c,'big')).join('')+'</div></div></div>'+
 '<div class="actions">'+(a==null?sp.o.map((o,i)=>'<button class="'+(/^Fold/.test(o[0])?'fold':/^(Call|Check)/.test(o[0])?'call':'raise')+'" data-pk="'+i+'"><kbd>'+(i+1)+'</kbd>'+esc(o[0])+'</button>').join(''):(nextLbl?'<button class="go" data-nx><kbd>↵</kbd>'+nextLbl+'</button>':''))+'</div>'}
-function spotFbH(sp,a){if(a==null)return '<div class="fb"><h3>What do you do?</h3><p>Think about what they could have, then pick an action. Keys 1–3 work too.</p><p class="note">You will see your equity, their likely range and how much each option costs.</p></div>';
+function spotFbH(sp,a){if(a==null)return '<div class="fb"><h3>What do you do?</h3><p>Think about what they could have, then pick an action. <span class="keys">Keys 1–3 work too.</span></p><p class="note">You will see your equity, their likely range and how much each option costs.</p></div>';
 const p=sp.o[a],b=bestIdx(sp.o),cls2=p[1]==='good'?'good':p[1]==='ok'?'ok':'leak';
 return '<div class="fb '+cls2+'"><h3>'+(p[1]==='good'?'Correct':p[1]==='ok'?'Not bad':'Not quite')+'</h3><p>'+gradeTag(p[1],p[2])+' '+esc(p[3])+'</p>'+(a!==b?'<p><b>Best: '+esc(sp.o[b][0])+'.</b> '+esc(sp.o[b][3])+'</p>':'')+'</div>'+
 '<div class="coach"><div class="row" style="border:0;padding-bottom:0"><span>Your equity vs their range</span><b>'+pct(sp.eq)+'</b></div><div class="meter"><div class="f" style="width:'+sp.eq*100+'%"></div>'+(sp.need?'<div class="n" style="left:'+sp.need*100+'%"></div><div class="nl" style="left:'+Math.min(88,Math.max(12,sp.need*100))+'%">need '+pct(sp.need)+'</div>':'')+'</div>'+
@@ -1449,9 +1516,13 @@ addEventListener('pointerdown',()=>ac(),{once:true});addEventListener('keydown',
 if(UI.skin&&UI.skin!=='classic')document.documentElement.dataset.skin=UI.skin;renderSide();
 // ---------- routing, keys, state ----------
 const views=['play','ring','cash','spot','review','preflop','odds','study','history','library'];
-function route(){if(location.hash==='#daily')history.replaceState(null,'','#spot');const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'play';views.forEach(x=>document.getElementById('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
+function moreSheet(on){document.body.classList.toggle('more',on);document.getElementById('mbtn').setAttribute('aria-expanded',String(on))}
+function route(){if(location.hash==='#daily')history.replaceState(null,'','#spot');const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'play';views.forEach(x=>document.getElementById('v-'+x).classList.toggle('on',x===v));document.querySelectorAll('#nav a,#tabs a').forEach(a=>{const on=a.getAttribute('href')==='#'+v;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});document.body.dataset.v=v;document.getElementById('mttl').textContent=document.querySelector('#nav a.on').lastChild.textContent;document.getElementById('mbtn').classList.toggle('on',!document.querySelector('#tabs a.on'));moreSheet(false);
 if(v==='preflop'&&!PD.s)newPre();if(v==='review')renderReview();if(v==='spot')renderSpotV();if(v==='history')renderHist();if(v==='library')renderLib();if(v==='ring'||v==='cash'){const m=v==='cash'?'cash':'fixed';if(TG[m]){T=TG[m];tRender()}else if(m==='cash'&&SV.mode==='loading'){document.getElementById('ktbl').innerHTML='<p class="note" style="padding:20px">Loading your saved table…</p>'}else tNew(m)}if(v==='odds'&&!OD.hole)newOdds();renderAi()}
-addEventListener('hashchange',route);
+addEventListener('hashchange',()=>{route();if(getComputedStyle(document.getElementById('tabs')).display!=='none')scrollTo(0,0)});
+document.getElementById('mbtn').onclick=()=>moreSheet(!document.body.classList.contains('more'));document.getElementById('scrim').onclick=()=>moreSheet(false);
+document.querySelectorAll('#nav a').forEach(a=>a.addEventListener('click',()=>moreSheet(false)));
+addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('more')){moreSheet(false);document.getElementById('mbtn').focus()}});
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.ctrlKey||e.metaKey||e.altKey)return;const v=location.hash.slice(1)||'play';const k=e.key.toLowerCase();
 const box={play:'acts',ring:'racts',cash:'kacts'}[v];if(box){if(e.target.tagName==='BUTTON'&&(k==='enter'||k===' '))return;const bs=[...document.getElementById(box).querySelectorAll('button')];if(!bs.length)return;let b=null;
 if(k==='enter'||k===' ')b=bs.find(x=>x.classList.contains('go'));else if(k==='f')b=bs.find(x=>x.classList.contains('fold'));else if(k==='c'||k==='k')b=bs.find(x=>x.classList.contains('call'));else if(k==='r'||k==='b')b=bs.find(x=>x.classList.contains('raise')&&!/All-in/.test(x.textContent));else if(k==='a')b=bs.find(x=>/All-in/.test(x.textContent));else if(/^[1-9]$/.test(k))b=bs.filter(x=>!x.classList.contains('go'))[+k-1];
