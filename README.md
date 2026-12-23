@@ -15,7 +15,7 @@ A free, browser-based No-Limit Hold'em trainer with a live coach. No sign-up and
 - **Daily puzzle:** one new spot every day, with a streak.
 - **Peek:** click the eye on any opponent's seat to see their cards mid-hand, even after they or you fold.
 - **AI profiles:** play against different styles (nit, tight-aggressive, loose-aggressive, calling station, maniac or balanced). Choose a style for each player (it stays with them as the dealer button moves) or press Random mix, weighted like a typical table: balanced 30%, tight-aggressive 20%, nit 18%, calling station 17%, loose-aggressive 10%, maniac 5%. Press Hide profiles to practise reading players you know nothing about, and Show profiles to check. While shown, the coach adjusts its advice and grades to match. Off by default.
-- **Review your session:** import your PokerStars hand history files (No Limit Hold'em) after you finish playing to see your results, stats, biggest leaks and a grade for each decision. The files are read in your browser and never uploaded.
+- **Review your session:** import your PokerStars hand history files or the .zip from GGPoker's PokerCraft (No Limit Hold'em) after you finish playing. Review your last session, a date or every session combined to see your results, stats, biggest leaks and a grade for each decision. The files are read in your browser and never uploaded.
 - **History:** your sessions, a stats dashboard (VPIP, PFR, 3-bet, c-bet and more), a breakdown of where your chips go, hand replays and "Retry this spot".
 - **Study guide and Library:** plain-English maths, and passages from public-domain poker books.
 
