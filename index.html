@@ -354,7 +354,7 @@ body[data-v=play] .mtop,body[data-v=ring] .mtop,body[data-v=cash] .mtop{display:
 <h2 style="margin-top:28px">How pros study</h2>
 <ol>
 <li><b>Preflop first.</b> They memorise opening ranges for each seat, plus which hands to call or 3-bet against a raise. Most money is lost by playing too many hands from early seats.</li>
-<li><b>Pot odds and equity.</b> Facing a bet, they compare the price (the share of the final pot they must put in) with how often they win. Rule of 2 and 4: outs × 2 is roughly your chance on the next card, outs × 4 by the river if you see both cards.</li>
+<li><b>Pot odds and equity.</b> Facing a bet, they compare the price (the share of the final pot they must put in) with how often they win. Rule of 2 and 4: outs × 2 is roughly your chance on the next card, outs × 4 by the river if you see both cards. Above 8 outs, × 4 comes out too high: 15 outs is about 54%, not 60%.</li>
 <li><b>Ranges, not hands.</b> They ask "what hands would this player bet here?" rather than guessing one exact hand.</li>
 <li><b>Every bet has a job.</b> Value bets get called by worse hands; bluffs fold out better hands. Hands in between usually check.</li>
 <li><b>Size by board texture.</b> Small bets on dry boards (K72 of different suits), bigger bets on wet boards with draws (J♥T♥8♣).</li>
@@ -433,6 +433,14 @@ const S_rand=()=>[rnd(),rnd()];
 function outsOf(h,b){if(b.length<3||b.length>4)return [];const cur=cat(ev(h.concat(b))),dead=new Set(h.concat(b)),o=[];
 for(let c=0;c<52;c++){if(dead.has(c))continue;const nb=b.concat(c),nc=cat(ev(h.concat(nb)));
 if(nc>cur&&nc>=2&&nc>cat(ev(nb))&&!(nc<=2&&b.some(x=>rk(x)===rk(c))))o.push(c)}return o}
+// exact chances of hitting an out
+const hitN=(o,st)=>o/(st===1?47:46),hitR=o=>1-(47-o)*(46-o)/(47*46),hitT=(o,st)=>'next card ≈'+pct(hitN(o,st))+(st===1?', by river ≈'+pct(hitR(o)):'');
+function drawK(hh,b){if(b.length<3||b.length>4)return null;const k=classify(hh,b);return k==='fd'||k==='oesd'||k==='combo'?k:null}
+const drawWhy=(o,st)=>'You have a strong draw, not a strong made hand yet: '+o+' cards improve you ('+hitT(o,st)+'). A bet can win the pot right away, and when you are called you still improve often. Checking to see the next card for free is fine too: solvers do some of each.';
+// name what YOUR cards make: a pair on the board belongs to everyone
+function handNm(hh,b){const F=ev(hh.concat(b)),B=ev(b),m=cat(F),bc=cat(B),k=classify(hh,b),pr=['strong','over','top','mid','weak'].includes(k)||m>bc&&m>0;if(pr)return NAMES[m]+(k==='combo'?' and a draw':'');if(m>=4&&F>B)return NAMES[m];
+const top=Math.max(...b.map(rk)),oc=b.length<5?hh.filter(c=>rk(c)>top).length:0,n={fd:'Flush draw',oesd:'Straight draw',combo:'Flush and straight draw',gut:'Gutshot straight draw'}[k]||'High card';
+return n+(oc?' + '+(oc>1?'two overcards':'one overcard'):'')+(bc>0?' (the '+(bc===1?'pair':NAMES[bc].toLowerCase())+' is on the board)':'')}
 function texture(b){if(b.length<3)return null;const sc=[0,0,0,0];b.forEach(c=>sc[st(c)]++);const mx=Math.max(...sc),rs=[...new Set(b.map(rk))].sort((a,c)=>a-c);if(rs.includes(12))rs.unshift(-1);
 let conn=false;for(let i=0;i+2<rs.length;i++)if(rs[i+2]-rs[i]<=4)conn=true;const paired=new Set(b.map(rk)).size<b.length;
 const sc2=(mx>=3?2:mx===2?1:0)+(conn?1:0);const wet=sc2>=2?'wet':sc2===1?'medium':'dry';
@@ -454,15 +462,57 @@ const nComb=set=>combosOf(set).length;
 function cls(a,b){let x=rk(a),y=rk(b);if(x<y)[x,y]=[y,x];return x===y?R[x]+R[x]:R[x]+R[y]+(st(a)===st(b)?'s':'o')}
 function cardsFor(c){const a=R.indexOf(c[0]),b=R.indexOf(c[1]),s=Math.random()*4|0;let u=Math.random()*4|0;
 if(c.length===2||c[2]==='o')while(u===s)u=Math.random()*4|0;else u=s;return [a*4+s,b*4+u]}
+// Preflop charts, 6-max 100bb: [raise, call, raising is also fine, calling is also fine, folding is also fine].
+// Simplified by hand from what several published solver charts agree on. Hands in the last three lists are mixed by solvers.
+const RG={
+'open:utg':['55+,A2s+,K8s+,Q9s+,JTs,T9s,98s,ATo+,KJo+','','22-44,K5s-K7s,Q8s,J9s,87s,76s,65s,54s,KTo,QJo','','A6s-A9s,K8s,K9s,Q9s,98s,ATo,KJo'],
+'open:hj':['33+,A2s+,K6s+,Q9s+,J9s+,T8s+,98s,87s,ATo+,KTo+,QJo','','22,K4s,K5s,Q8s,J8s,97s,76s,65s,54s,A9o,QTo,JTo','','33,K6s-K8s,T8s,87s,KTo,QJo'],
+'open:co':['22+,A2s+,K4s+,Q7s+,J8s+,T8s+,97s+,87s,76s,65s,54s,A8o+,KTo+,QTo+,JTo','','K2s,K3s,Q5s,Q6s,J7s,T7s,86s,A5o,A7o,K9o','','22,K4s,Q7s,97s,QTo,JTo'],
+'open:btn':['22+,A2s+,K2s+,Q2s+,J5s+,T6s+,95s+,85s+,75s+,64s+,54s,A3o+,K8o+,Q9o+,J9o+,T8o+,98o','','J3s,J4s,T5s,53s,A2o,K7o,Q8o,J8o','','Q2s,Q3s,J5s,95s,A3o,T8o'],
+'open:sb':['22+,A2s+,K2s+,Q3s+,J5s+,T6s+,96s+,85s+,74s+,64s+,53s+,43s,A2o+,K8o+,Q9o+,J9o+,T9o,98o','','Q2s,J3s,J4s,95s,T8o','','Q3s,74s,53s,43s,A2o'],
+'hj:utg':['99+,ATs+,A5s,A4s,KTs+,QJs,AQo+','','A8s,A9s,KQo,QTs,JTs,77,88,65s','99-JJ,ATs-AQs,KJs,KQs,QJs','A4s,AQo'],
+'co:utg':['99+,A9s+,A5s,A4s,KTs+,QTs+,JTs,AQo+','','A8s,KQo,T9s,66-88,65s,54s','99-JJ,ATs-AQs,KJs,KQs,AQo','A9s,A4s,QTs,JTs'],
+'co:hj':['77+,A8s+,A5s,A4s,KTs+,QTs+,JTs,AQo+,KQo','','A7s,A3s,K9s,AJo,T9s,66,65s','88-JJ,ATs-AQs,KJs,KQs,AQo','A8s,A4s,KQo,77'],
+'btn:utg':['QQ+,AQs+,A7s,A3s-A5s,K9s,QTs+,AKo,KQo','44-JJ,A8s+,KTs+,J9s+,T9s,65s,54s,AQo','88-JJ,A8s-AJs,KTs-KQs,J9s,JTs,T9s,87s,76s,65s,AQo,AJo','QQ,AQs,A7s,A3s-A5s,K9s,QJs,QTs,T8s,98s,97s,87s,76s,22,33,AKo,KQo','44,J9s,65s,54s,KQo'],
+'btn:hj':['QQ+,AQs+,A3s-A7s,K9s,Q9s,QTs,J9s,T9s,AKo,AJo,KQo','44-JJ,A8s+,KTs+,QJs,JTs,98s,87s,65s,54s,AQo','77-JJ,A8s-AJs,A2s,K8s,KTs-KQs,QJs,JTs,T8s,87s,76s,65s,AQo','AQs,A2s-A7s,K9s,QTs,J9s,T9s,T8s,97s,76s,22,33,AJo,KQo','44,J9s,98s,87s,65s,54s'],
+'btn:co':['JJ+,AQs+,A2s-A7s,K8s,Q9s,J9s+,T8s+,87s,76s,65s,AKo,AJo,ATo,KJo+,QJo','33-TT,A8s+,K9s+,QTs+,98s,54s,AQo','66-TT,A8s-AJs,K7s,K9s-KQs,QTs,QJs,J8s,98s,54s,AQo','JJ,A2s-A7s,K7s,K8s,J9s,JTs,T8s,T9s,97s,87s,76s,65s,22,AJo,KQo','33,T8s,76s,54s,ATo,KJo,QJo'],
+'sb:utg':['99+,ATs+,A5s,KTs+,QTs+,AQo+','','A4s,JTs','99-JJ,AJs,KJs,KTs,QTs,AQo','A5s,QTs'],
+'sb:hj':['99+,ATs+,A5s,KTs+,QTs+,JTs,AQo+','','A9s,A4s,KQo,T9s,77,88','99-JJ,AJs,AQo','A5s'],
+'sb:co':['88+,A9s+,A5s,KTs+,QTs+,JTs,T9s,AQo+,KQo','','A7s,A8s,A4s,K9s,J9s,AJo,77','ATs','88,A9s,A5s,T9s,KQo'],
+'sb:btn':['66+,A7s+,A4s,A5s,K9s+,Q9s+,J9s+,T8s+,AJo+,KJo+','','55,98s,87s,ATo','A9s','66,T8s,KJo'],
+'bb:utg':['QQ+,ATs+,KJs+,QJs,AKo','22-JJ,A2s+,K3s+,Q5s+,J7s+,T7s+,96s+,85s+,74s+,64s+,53s+,43s,ATo+,KTo+,QTo+,JTo','JJ,A4s,A5s,KTs,QTs,JTs,T9s,87s,76s,65s,54s','ATs-AQs,AKo,KJs,K2s,Q2s-Q4s,J2s-J6s,T6s,95s,84s,63s,52s,42s,32s,A9o,T9o,76o,65o','Q5s,Q6s,74s,KTo,QTo'],
+'bb:hj':['JJ+,A9s+,KJs+,QTs+,JTs,T9s,AKo','22-TT,A2s+,K2s+,Q4s+,J7s+,T7s+,95s+,85s+,74s+,63s+,52s+,43s,A9o+,KTo+,QTo+,JTo,T9o','TT,A5s,A7s,KTs,Q9s,J9s,98s,87s,76s,65s,54s','JJ,A9s-AJs,KJs,QTs,JTs,T9s,Q2s,Q3s,J2s-J6s,T3s-T6s,84s,73s,62s,42s,32s,A4o,A5o,A7o,A8o,K9o,98o,87o,76o,65o','Q4s,95s,63s,52s,A9o,KTo,T9o'],
+'bb:co':['JJ+,A8s+,A5s,KTs+,QTs+,J9s+,T9s,87s,76s,65s,AKo','22-TT,A2s+,K2s+,Q2s+,J4s+,T6s+,95s+,85s+,74s+,63s+,52s+,42s+,A8o+,A5o,KTo+,QTo+,JTo,T9o,98o','TT,A7s,K9s,Q8s,Q9s,98s,54s,AQo','A8s-AJs,A5s,KTs-KQs,QTs,J9s,87s,76s,65s,J2s,J3s,T2s-T5s,93s,94s,84s,73s,62s,32s,A3o,A4o,A6o,A7o,K7o-K9o,Q9o,J9o,87o,76o,65o,54o','42s,98o'],
+'bb:btn':['TT+,AJs+,A7s,A4s,A5s,KTs+,QTs+,J9s+,T8s+,98s,87s,76s,65s,54s,AQo+','22-99,A2s+,K2s+,Q2s+,J2s+,T5s+,95s+,84s+,74s+,63s+,52s+,42s+,32s,A4o+,K8o+,Q9o+,J9o+,T8o+,98o,87o,76o','88,99,A3s,A8s,ATs,K6s,K7s,K9s,Q8s,Q9s,J7s,J8s,T6s,T7s,KQo,KJo','A4s,A7s,KJs,QTs,QJs,87s,76s,65s,54s,T2s-T4s,94s,73s,AQo,A2o,A3o,K6o,K7o,Q8o,J8o,65o','84s,32s,A6o,K8o,T8o,98o,87o,76o'],
+'bb:sb':['99+,AJs+,KJs+,98s,87s,AQo+','22-88,A2s+,K2s+,Q2s+,J2s+,T2s+,94s+,84s+,73s+,63s+,52s+,42s+,32s,A2o+,K7o+,Q8o+,J8o+,T8o+,98o,87o,76o,65o,54o','88,A4s,A5s,ATs,KTs,QJs,JTs,J5s,J6s,J8s,T4s-T9s,97s,95s,84s,76s,65s,54s,A2o-A7o,AJo,K6o-K8o,KJo,KQo,Q8o,Q9o,J8o,J9o,T8o','99,KJs,98s,87s,92s,83s,82s,62s,AQo,K6o,T7o,97o,86o','94s,65o,54o'],
+// someone who limped now faces a raise
+'limp':['QQ+,AKs,AKo','22-JJ,A9s+,KTs+,QTs+,JTs,T9s,98s,87s,AQo','JJ,AQs,AQo','QQ,A2s-A8s,K9s,Q9s,J9s,76s,65s,AJo,KQo','22-55,87s'],
+// you opened and face a 3-bet: from a seat with position on you (ip) or from the blinds (bl)
+'v3:utg:ip':['QQ+,AKs,AJs,KJs+,AKo,AQo','66-JJ,ATs+,T9s,65s','99,JJ,A5s,KTs','AJs,22-55,JTs,54s,AKo','66-88,TT,ATs,T9s,65s,AQo'],
+'v3:utg:bl':['KK+','66-QQ,ATs+,A5s,KJs+,T9s,87s,76s,65s,54s,AKo','QQ,AKs,A2s,A3s,A5s,AKo','22-55,A4s,A9s,QJs,JTs,98s,86s','88,99,A5s,T9s,87s,76s'],
+'v3:hj:ip':['QQ+,AKs,ATs,KTs,KJs,AKo,AQo','66-JJ,AJs+,KQs','88,TT,JJ,AJs,KQs,QJs','ATs,22-55,JTs,T9s,65s,54s,AKo','66-88'],
+'v3:hj:bl':['KK+','66-QQ,ATs+,A4s,A5s,KTs+,QJs,JTs,T9s,87s,76s,65s,54s,AKo','QQ,AKs,A2s-A5s,AKo,AQo','33-55,A9s,98s,86s','66,88,A4s,KTs,87s,76s'],
+'v3:co:ip':['JJ+,AKs,A9s,A4s,A5s,KTs,QJs,JTs,AKo,AQo','66-TT,ATs+,KJs+,65s','88,K9s,QTs','JJ,QQ,A9s,22-55,T9s,54s,AKo,AQo','66,A4s,65s'],
+'v3:co:bl':['QQ+,AKo','66-JJ,A9s+,A4s,A5s,KTs+,QTs+,JTs,T9s,87s,65s,54s,AQo','JJ,AKs,A3s-A5s,AQo,AJo,KQo','QQ,A8s,22-55,98s,76s,AKo','A9s,QTs,87s,65s'],
+'v3:btn:bl':['JJ+,AKs,A2s,A6s,AKo,AJo','33-TT,A3s+,K9s+,Q9s+,J9s+,T8s+,98s,87s,76s,65s,54s,AQo,KQo','A7s,K8s,Q9s,ATo,KJo','JJ,AKs,A2s,A6s,22,J8s,97s,86s,AKo,AJo','76s'],
+'v3:sb:bl':['99+,AQs+,KQs,98s,97s,ATo+,KJo','44-88,A3s+,K8s+,Q9s+,J9s+,T8s+,87s,KQo','55,77,J9s,T8s,T9s,KTo,JTo','33,99,A2s,K7s,98s,AJo','97s,87s'],
+// a raise and a re-raise before you act: first action (cold, looser against a late opener) or you had called the raise (sq)
+'cold':['QQ+,AQs+,AKo','','JJ,KQs,AQo','','AQs'],
+'coldL':['TT+,ATs+,KTs+,AQo+','','99,KQo','','ATs,KTs'],
+'sq':['KK+','66,77,TT-QQ,AJs+,KQs,65s,54s,AKo','QQ,AKs,AKo','55,88,99,ATs,KJs,KTs,AQo','66,77,TT,AJs,KQs,65s,54s'],
+// you 3-bet and face a 4-bet, then anything bigger
+'v4':['QQ+,AKo','99-JJ,AJs+,KQs,65s','JJ,AKs,A5s','AA,QQ,ATs,KJs,KTs,QJs,JTs,T9s,87s,76s,54s,66-88,AKo','99,TT,AJs,KQs,65s'],
+'v5':['KK+','QQ,AKs,AKo','QQ,AKs,AKo','KK+','']};
+const RGC={};function rg(k){if(RGC[k])return RGC[k];const g=RG[k].map(parse),R3=g[0],C=new Set([...g[1]].filter(x=>!R3.has(x)));return RGC[k]={R3,C,x:{raise:g[2],call:g[3],fold:g[4]}}}
 const SCN=[
-{id:'utg',name:'UTG',pos:'UTG (first to act)',kind:'rfi',size:'2.5bb',r:'22+,A2s+,K9s+,Q9s+,J9s+,T9s,98s,87s,76s,65s,ATo+,KJo+,QJo',why:'Five players still act after you, so someone often wakes up with a strong hand. Open tight.'},
-{id:'hj',name:'HJ',pos:'Hijack',kind:'rfi',size:'2.5bb',r:'22+,A2s+,K7s+,Q9s+,J9s+,T8s+,97s+,87s,76s,65s,54s,A9o+,KTo+,QTo+,JTo',why:'Four players behind you: a little wider than UTG.'},
-{id:'co',name:'CO',pos:'Cutoff',kind:'rfi',size:'2.5bb',r:'22+,A2s+,K5s+,Q8s+,J8s+,T8s+,97s+,86s+,75s+,65s,54s,A8o+,A5o,KTo+,QTo+,JTo',why:'Only the button and the blinds are left, so you can open about a quarter of hands.'},
-{id:'btn',name:'BTN',pos:'Button',kind:'rfi',size:'2.5bb',r:'22+,A2s+,K2s+,Q3s+,J5s+,T6s+,95s+,85s+,74s+,63s+,53s+,43s,A2o+,K7o+,Q8o+,J8o+,T8o+,98o',why:'You act last on every street after the flop. That advantage lets you open very wide.'},
-{id:'sb',name:'SB',pos:'Small blind',kind:'rfi',size:'3bb',r:'22+,A2s+,K2s+,Q4s+,J6s+,T6s+,96s+,85s+,75s+,64s+,54s,A2o+,K8o+,Q9o+,J9o+,T9o',why:'Only the big blind is left, but you will be out of position after the flop, so you play a bit tighter than the button.'},
-{id:'bb',name:'BB vs BTN',pos:'Big blind vs a 2.5bb button open',kind:'face',size:'10bb',r:'TT+,AJs+,KQs,AQo+,A5s-A3s,K9s,T8s,65s',c:'22+,A2s+,K2s+,Q4s+,J6s+,T6s+,96s+,85s+,74s+,64s+,53s+,43s,A2o+,K7o+,Q8o+,J8o+,T8o+,97o+,87o,76o',why:'You already have 1bb in and only need about 30% equity to call, so the big blind defends wide. Strong hands and a few suited bluffs 3-bet.'},
-{id:'bvc',name:'BTN vs CO',pos:'Button vs a 2.5bb cutoff open',kind:'face',size:'7.5bb',r:'TT+,AJs+,KQs,AQo+,A5s,A4s,K9s,76s',c:'22+,A9s+,KTs+,QTs+,J9s+,T9s,98s,87s,AJo+,KQo',why:'You have position, but the blinds behind you can still squeeze. Call with hands that play well post-flop, 3-bet the strongest plus a few suited blockers.'}];
-for(const s of SCN){s.R=parse(s.r);s.C=s.c?parse(s.c):new Set();for(const h of s.R)s.C.delete(h)}
+{id:'utg',name:'UTG',pos:'UTG (first to act)',kind:'rfi',size:'2.5bb',why:'Five players still act after you, so someone often wakes up with a strong hand. Open tight.'},
+{id:'hj',name:'HJ',pos:'Hijack',kind:'rfi',size:'2.5bb',why:'Four players behind you: a little wider than UTG.'},
+{id:'co',name:'CO',pos:'Cutoff',kind:'rfi',size:'2.5bb',why:'Only the button and the blinds are left, so you can open about a quarter of hands.'},
+{id:'btn',name:'BTN',pos:'Button',kind:'rfi',size:'2.5bb',why:'You act last on every street after the flop. That advantage lets you open very wide.'},
+{id:'sb',name:'SB',pos:'Small blind',kind:'rfi',size:'3bb',why:'Only the big blind is left, but you will be out of position after the flop, so you play a bit tighter than the button.'},
+{id:'bb',name:'BB vs BTN',pos:'Big blind vs a 2.5bb button open',kind:'face',size:'10bb',why:'You already have 1bb in and only need about 30% equity to call, so the big blind defends wide. Strong hands and a few suited bluffs 3-bet.'},
+{id:'bvc',name:'BTN vs CO',pos:'Button vs a 2.5bb cutoff open',kind:'face',size:'7.5bb',why:'You have position, but the blinds behind you can still squeeze. Call with hands that play well post-flop, 3-bet the strongest plus a few suited blockers.'}];
+for(const s of SCN){const g=rg({bb:'bb:btn',bvc:'btn:co'}[s.id]||'open:'+s.id);s.R=g.R3;s.C=g.C;s.x=g.x}
 const OPEN=combosOf(SCN[3].R);
 // ---------- opponent range model ----------
 const ALLC=[],ACLS=[];for(let a=0;a<52;a++)for(let b=a+1;b<52;b++){ALLC.push([a,b]);ACLS.push(cls(a,b))}
@@ -473,8 +523,9 @@ if(x==='vsRaise')return PRE.d3.has(c)?'raise':PRE.dc.has(c)?'call':'fold';if(x==
 const BET={strong:.85,over:.8,top:.7,mid:.35,weak:.2,combo:.75,fd:.55,oesd:.5,gut:.3,air:.2},RAISE={strong:.45,over:.15,top:.08,mid:.02,weak:.02,combo:.3,fd:.12,oesd:.1,gut:.04,air:.06},CALL={strong:1,over:.95,top:.9,mid:.6,weak:.35,combo:.95,fd:.85,oesd:.8,gut:.35,air:.05};
 const GRP=[['Two pair or better',['strong']],['Top pair or overpair',['over','top']],['Second pair or lower',['mid','weak']],['Draw',['combo','fd','oesd','gut']],['Nothing',['air']]];
 function sdraw(hh,b){const m=hh.concat(b).reduce((a,c)=>a|1<<rk(c),0),bm=b.reduce((a,c)=>a|1<<rk(c),0);if(straight(m)>=0)return 0;let n=0;for(let x=0;x<13;x++)if(!(m>>x&1)&&straight(m|1<<x)>=0&&straight(bm|1<<x)<0)n++;return n}
-function classify(hh,b){const made=cat(ev(hh.concat(b))),bc=cat(ev(b));if((made>=3&&made>bc)||(made===2&&bc===0))return 'strong';
+function classify(hh,b){const mv=ev(hh.concat(b)),bv=ev(b),made=cat(mv),bc=cat(bv);if(b.length>4&&made===bc&&made>=4&&mv>bv)return 'strong';if((made>=3&&made>bc)||(made===2&&bc===0))return 'strong';
 const hr=[rk(hh[0]),rk(hh[1])],br=[...new Set(b.map(rk))].sort((x,y)=>y-x);let pr=-1,pk=null;
+if(made===2&&bc===2){const ps=br.filter(r=>b.filter(c=>rk(c)===r).length>1),lo=ps[1];if(hr[0]===hr[1]){if(hr[0]>lo)pr=hr[0]}else for(const r of hr)if(br.includes(r)&&!ps.includes(r)&&r>lo)pr=Math.max(pr,r)}
 if(made>bc){if(hr[0]===hr[1])pr=hr[0];else for(const r of hr)if(br.includes(r))pr=Math.max(pr,r)}
 if(pr>=0)pk=hr[0]===hr[1]&&pr>br[0]?'over':pr>=br[0]?'top':pr>=(br[1]??-1)?'mid':'weak';
 let fd=false,sd=0;if(b.length<5){for(let s=0;s<4;s++){const n=hh.concat(b).filter(c=>st(c)===s).length;if(n===4&&(st(hh[0])===s||st(hh[1])===s))fd=true}sd=sdraw(hh,b)}
@@ -506,8 +557,9 @@ function rangeMix(W,dead,b){const g={};let t=0,n=0;for(let i=0;i<1326;i++){const
 if(!t)return null;return {share:t/n,mix:b.length>=3?GRP.map(([l,ks])=>[l,ks.reduce((s,k)=>s+(g[k]||0),0)/t]):null}}
 function bettingRange(b,pf){const W=new Float64Array(1326),op=pf?rz(PRE.open,PF[pf].open):PRE.open;for(let i=0;i<1326;i++){const p=ALLC[i];if(!op.has(ACLS[i])||b.includes(p[0])||b.includes(p[1]))continue;W[i]=actProbs(classify(p,b),0,0,true,pf).raise}return W}
 const cellName=(i,j)=>i===j?R[12-i]+R[12-i]:i<j?R[12-i]+R[12-j]+'s':R[12-j]+R[12-i]+'o';
-function gridH(s,hl){let h='<div class="grid" role="img" aria-label="Hand range chart">';for(let i=0;i<13;i++)for(let j=0;j<13;j++){const n=cellName(i,j);h+=`<div class="gc ${s.R.has(n)?'r':s.C.has(n)?'c':''} ${n===hl?'hl':''}">${n}</div>`}return h+'</div>'}
-const legH=s=>`<div class="legend"><span><i style="background:var(--red)"></i>${s.kind==='rfi'?'Raise':'3-bet'} · ${(nComb(s.R)/13.26).toFixed(0)}%</span>${s.kind==='face'?`<span><i style="background:var(--call)"></i>Call · ${(nComb(s.C)/13.26).toFixed(0)}%</span>`:''}<span><i style="background:light-dark(#e7ece9,#1c2722)"></i>Fold</span></div>`;
+function mixBg(s,n){const a=altPre(s,n);if(!a.length)return '';const V={raise:'var(--red)',call:'var(--call)',fold:'light-dark(#e7ece9,#1c2722)'},m=correctPre(s,n);return ' style="background:linear-gradient(135deg,'+V[m]+' 50%,'+V[a[0]]+' 50%)'+(m==='fold'||a.includes('fold')?';color:var(--ink)':'')+'" title="'+n+': more than one play is fine"'}
+function gridH(s,hl){let h='<div class="grid" role="img" aria-label="Hand range chart">';for(let i=0;i<13;i++)for(let j=0;j<13;j++){const n=cellName(i,j);h+=`<div class="gc ${s.R.has(n)?'r':s.C.has(n)?'c':''} ${n===hl?'hl':''}"${mixBg(s,n)}>${n}</div>`}return h+'</div>'}
+const legH=s=>`<div class="legend"><span><i style="background:var(--red)"></i>${s.kind==='rfi'?'Raise':'3-bet'} · ${(nComb(s.R)/13.26).toFixed(0)}%</span>${s.kind==='face'?`<span><i style="background:var(--call)"></i>Call · ${(nComb(s.C)/13.26).toFixed(0)}%</span>`:''}<span><i style="background:light-dark(#e7ece9,#1c2722)"></i>Fold</span>${s.x&&!s.ai?'<span><i style="background:linear-gradient(135deg,var(--red) 50%,var(--call) 50%)"></i>Two colours: both are fine</span>':''}</div>`;
 
 // ---------- seat map ----------
 const POS=['UTG','HJ','CO','BTN','SB','BB'],PNAME={UTG:'Under the gun',HJ:'Hijack',CO:'Cutoff',BTN:'Button',SB:'Small blind',BB:'Big blind'};
@@ -550,9 +602,8 @@ let tot=0;for(const h of set)tot+=cN(h);const want=Math.min(tot*f,1326*.85),o=f<
 const UN=new WeakMap();function uni(a,b){let m=UN.get(a);if(!m)UN.set(a,m=new Map());if(!m.has(b))m.set(b,new Set([...a,...b]));return m.get(b)}
 const pick3=(c,A,B,fr,fc)=>rz(A,fr).has(c)?'raise':rz(uni(B,A),fc).has(c)?'call':'fold';
 function pfPre(c,x,p){let a;if(x.nr===0){if(x.bb)a=rz(PRE.strong,p.open).has(c)?'raise':'check';else a=rz(SC(x.pos).R,p.open).has(c)?'raise':p.limp&&topSet(p.limp).has(c)?'call':'fold'}
-else if(x.nr===1){if(x.amOpener)a='call';else{const d=defSets(x.pos,x.opener);a=pick3(c,d.R3,d.C,p.d3,p.dc)}}
-else if(x.nr===2)a=x.amOpener?pick3(c,PRE.b4,PRE.c3,p.b4,p.v3):pick3(c,P4,C4,p.b4,p.v3);
-else a=pick3(c,PSH,CSH,p.b4,p.v3);
+else if(x.nr===1&&x.amOpener)a='call';
+else{const d=preSet(x);a=x.nr===1?pick3(c,d.R3,d.C,p.d3,p.dc):pick3(c,d.R3,d.C,p.b4,p.v3)}
 return a==='fold'&&x.toCall<=0?'check':a}
 // your own chart, shifted for the player who raised (or the players still to act behind you)
 const HP={};function heroP(x){const v=x.nr>0&&x.apf?PF[x.apf]:null,o=x.nr===0&&!x.bb?x.hop||1:1;if(!v&&o===1)return null;const k=(v?x.apf:'')+o;return HP[k]||(HP[k]={open:o,limp:0,d3:v?v.hr:1,dc:v?v.hc:1,b4:v?v.hr:1,v3:v?v.hc:1})}
@@ -609,7 +660,7 @@ if(c.on&&AIO[s]){h+='<div class="aig">'+(D.one?'<label><span>'+D.one+'</span>'+a
 '<div class="aib"><button class="hbtn" data-aimix>Random mix</button>'+(D.one?'':'<button class="hbtn" data-aiall>All balanced</button>')+(AIT[s]?'<button class="hbtn" data-aihide>Hide profiles</button>':'')+'</div>'+
 (D.seat?'<p class="note" style="margin:8px 0 0">Each player keeps their style as the dealer button moves, like a real table.'+(s==='cash'?' If a player runs out of chips, the new player in that seat gets the same style.':'')+'</p>':'')+
 (AIT[s]?'<p class="note" style="margin:8px 0 0">Tip: press Random mix, then Hide profiles, to practise reading players you know nothing about. Show profiles reveals them at any time.</p>':'')+
-'<details class="src" style="margin:8px 0 0"><summary>What does each profile do?</summary><div class="aip">'+PFK.map(k=>'<p>'+pfB(k)+' '+PF[k].d+({nit:' Plays about 13% of hands.',tag:' Plays about 21% of hands.',lag:' Plays about 35% of hands.',station:' Plays about 43% of hands.',maniac:' Plays about 54% of hands.'}[k]||'')+' <b>How to beat them:</b> '+PF[k].tip+'</p>').join('')+'</div><p class="note">Random mix is weighted to roughly match a typical low-stakes table: '+Object.keys(PFW).map(k=>PF[k].n+' '+PFW[k]+'%').join(', ')+'. The coach knows each profile while they are shown, so its ranges, advice and grades are adjusted. When profiles are hidden it does not know them either.</p></details>'}
+'<details class="src" style="margin:8px 0 0"><summary>What does each profile do?</summary><div class="aip">'+PFK.map(k=>'<p>'+pfB(k)+' '+PF[k].d+({nit:' Plays roughly 12–16% of hands.',tag:' Plays roughly 14–20% of hands.',lag:' Plays roughly 29–37% of hands.',station:' Plays roughly 38–47% of hands.',maniac:' Plays roughly 37–55% of hands, fewer when others keep raising.'}[k]||'')+' <b>How to beat them:</b> '+PF[k].tip+'</p>').join('')+'</div><p class="note">Random mix is weighted to roughly match a typical low-stakes table: '+Object.keys(PFW).map(k=>PF[k].n+' '+PFW[k]+'%').join(', ')+'. The coach knows each profile while they are shown, so its ranges, advice and grades are adjusted. When profiles are hidden it does not know them either.</p></details>'}
 el.innerHTML=h+'</div>';const q=x=>el.querySelector(x);q('[data-aion]').onchange=e=>{c.on=e.target.checked;AIO[s]=c.on;if(!c.on)c.hid=false;renderAi();aiApply(s)};
 el.querySelectorAll('[data-aik]').forEach(x=>x.onchange=()=>{const k=x.dataset.aik;if(k==='v')c.v=x.value;else if(/^s\d/.test(k))c.seat[+k[1]]=x.value;else c.pos[k]=x.value;x.blur();aiApply(s)});
 const focus=k=>{const r=document.querySelector('[data-ai="'+s+'"] [data-'+k+']');if(r)r.focus()};
@@ -669,7 +720,7 @@ let eq,vs,sbFirst=S.street===0&&S.cur===1&&toCall>0,limped=S.street===0&&S.cur==
 const dead=new Set([...h.hole,...S.board]);eq=equity(h.hole,S.board,S_W(S.W,dead),S.street?2000:2500);vs='against their likely range';const rm=rangeMix(S.W,dead,S.board);
 const oc=S.street&&S.street<3?outsOf(h.hole,S.board):[],outs=oc.length,tex=texture(S.board);
 const c0=cls(h.hole[0],h.hole[1]);
-const made=S.street?NAMES[cat(ev(h.hole.concat(S.board)))]:(c0[0]===c0[1]?'Pocket pair '+c0:c0+(c0[2]==='s'?' (suited)':' (offsuit)'));
+const dk=drawK(h.hole,S.board),noPr=S.street>0&&['air','gut'].includes(classify(h.hole,S.board));const made=S.street?handNm(h.hole,S.board):(c0[0]===c0[1]?'Pocket pair '+c0:c0+(c0[2]==='s'?' (suited)':' (offsuit)'));
 let adv,why;const evc=eq*potT-(1-eq)*toCall,mid=tex?(tex.wet==='dry'?.3:tex.wet==='medium'?.5:.7):0;
 if(S.street===0){if(sbFirst){if(eq>=.40){adv='Raise to 2.5bb.';why='Heads-up, you are on the button and act last after the flop, so you can play most hands. 2.5bb makes the big blind pay to see a flop, but it is cheap to give up if they re-raise.'}else{adv='Fold.';why='This hand wins only about '+pct(eq)+' against a random hand, one of the weakest. Folding costs just the 0.5bb you posted.'}}
 else if(limped){if(eq>=.58){adv='Raise to about 3.5–4bb.';why='Your hand is well ahead of a typical hand that only calls. Raising builds the pot while you are ahead and makes weaker hands pay to continue.'}else{adv='Check.';why='You see the flop for free. Raising a middling hand only builds a pot you may not win.'}}
@@ -677,16 +728,16 @@ else if(eq>=.58){adv='Re-raise (3-bet) to about '+fmt(r2(3*S.cur))+'.';why='You 
 else if(Math.abs(eq-need)<.03){adv='Close spot: calling or folding are about equal.';why=callWhy(eq,need,toCall,potT)}
 else if(eq>=need){adv='Call.';why=callWhy(eq,need,toCall,potT)}
 else{adv='Fold.';why=callWhy(eq,need,toCall,potT)}}
-else if(toCall===0){if(eq>=.65){adv='Bet about '+tex.size+' of the pot (around '+fmt(Math.max(1,r2(potT*mid)))+').';why='You are probably ahead ('+pct(eq)+'), so you want worse hands to pay. '+(tex.wet==='dry'?'This board is dry, with few draws, so a small bet is what weaker hands will still call.':tex.wet==='medium'?'This board has some draws, so a half-pot bet charges them and still gets called by worse pairs.':'This board is wet, with many possible draws, so bet bigger: draws pay the wrong price and the pot grows for your strong hand.')}
-else if(eq>=.45){adv='Check, or bet small (25–33%).';why='A medium hand: a big bet only gets called by better hands and folds out worse ones. Checking keeps the pot small; a small bet can stop free cards.'}
-else if(outs>=8){adv='Semi-bluff about '+tex.size+' of the pot.';why='You have '+outs+' outs. Betting can win right now if they fold, and if they call you still hit about '+(S.street===1?Math.min(outs*4,100):outs*2)+'% of the time.'}
+else if(toCall===0){if(dk){adv='Bet about '+tex.size+' of the pot (around '+fmt(Math.max(1,r2(potT*mid)))+'), or check.';why=drawWhy(outs,S.street)}
+else if(eq>=.65){adv='Bet about '+tex.size+' of the pot (around '+fmt(Math.max(1,r2(potT*mid)))+').';why='You are probably ahead ('+pct(eq)+'), so you want worse hands to pay. '+(tex.wet==='dry'?'This board is dry, with few draws, so a small bet is what weaker hands will still call.':tex.wet==='medium'?'This board has some draws, so a half-pot bet charges them and still gets called by worse pairs.':'This board is wet, with many possible draws, so bet bigger: draws pay the wrong price and the pot grows for your strong hand.')}
+else if(eq>=.45){adv='Check, or bet small (25–33%).';why=noPr?'You have no pair yet, but your '+pct(eq)+' equity is decent. Big bets are mostly called by hands that beat you, so check, or bet small to make weaker hands fold.':'A medium hand: a big bet is mostly called by better hands and folds out worse ones. Checking keeps the pot small; a small bet can stop free cards.'}
 else{adv='Check.';why='Little equity and few outs. Bluffing with nothing burns chips against players who call; take the free card.'}}
 else if(eq>=.7){adv='Raise to about '+fmt(r2(2.8*S.cur))+'.';why='You are well ahead ('+pct(eq)+' against their betting range). Raising 2.5–3× their bet gets more chips in while worse hands can still call.'}
 else if(Math.abs(eq-need)<.03){adv='Close spot: calling or folding are about equal.';why=callWhy(eq,need,toCall,potT)}
 else if(eq>=need){adv='Call.';why=callWhy(eq,need,toCall,potT)}
 else{adv='Fold.';why=callWhy(eq,need,toCall,potT)}
 const terms=S.street===0?['Heads-up','Button','Big blind','Equity',...(toCall>0&&!sbFirst?['Pot odds','3-bet']:[]),...(limped?['Limp']:[]),'Position']:['Equity','Range',...(toCall>0?['Pot odds','Betting range']:['Value bet','Bluff']),...(S.street<3?['Outs','Rule of 2 and 4','Semi-bluff']:[]),'Board texture','SPR'];
-return aiCoach({eq,vs,rm,need,toCall,potT,outs,oc,made,tex,spr:S.street?Math.min(h.stack,S.bot.stack)/potT:null,adv,why,terms,sbFirst},[{n:'Bot',pf:S.pf,W:S.W}],S.board,dead,potT)}
+return aiCoach({draw:dk,eq,vs,rm,need,toCall,potT,outs,oc,made,tex,spr:S.street?Math.min(h.stack,S.bot.stack)/potT:null,adv,why,terms,sbFirst},[{n:'Bot',pf:S.pf,W:S.W}],S.board,dead,potT)}
 function judge(o,c){const t=o.t;
 if(c.sbFirst){if(t==='fold')return c.eq>=.42?['leak','Too tight. Heads-up, the button opens about 80% of hands.']:['good','Fine fold: one of the weakest hands.'];
 if(t==='call')return ['ok','Limping is rare for pros. Raising wins the blinds more often.'];
@@ -695,6 +746,7 @@ if(c.toCall>0){const E=pct(c.eq),N=pct(c.need),d=c.eq-c.need,close=Math.abs(d)<.
 if(t==='fold')return close?['good',`Close spot: either is fine. ${E} equity vs ${N} needed.`+EV]:d>0?['leak',`You needed ${N} and had about ${E}, so calling was profitable.`+EV]:['good',`Right: ${E} equity is short of the ${N} needed.`+EV];
 if(t==='call')return close?['good',`Close spot: either is fine. ${E} equity vs ${N} needed.`+EV]:d>0?['good',`Good price: ${E} equity vs ${N} needed.`+EV]:['leak',`Called needing ${N} with only about ${E}.`+EV];
 return c.eq>=.6?['good','Raising for value with a strong hand.']:c.outs>=8?['ok','Semi-bluff raise: you have outs if called.']:['ok','Bluff raise. Use sparingly.']}
+if(c.draw&&t==='check')return ['good','Checking a draw is fine: you see the next card for free.'];if(c.draw)return ['good','Semi-bluff with a strong draw: you can win now or improve.'];
 if(t==='check')return c.eq>=.72?['leak','Missed value. Strong hands should bet so worse hands pay you.']:['good','Checking keeps the pot small with a medium or weak hand.'];
 if(c.eq>=.55)return ['good','Value bet.'];if(c.outs>=8)return ['good','Semi-bluff with a draw: a good time to bet.'];return ['ok','Pure bluff. Fine now and then, costly as a habit.']}
 function heroOpts(){const h=S.hero,b=S.bot,toCall=Math.min(S.cur-h.bet,h.stack),o=[];
@@ -734,7 +786,7 @@ if(!S.over&&S.to==='hero'&&c){const np=c.need?`<div class="n" style="left:${c.ne
 C.innerHTML=`<h3>Coach</h3>${st}<div class="row"><span>Your hand</span><b>${c.made}</b></div>
 <div class="row" style="border:0;padding-bottom:0"><span>Equity ${c.vs}</span><b>${pct(c.eq)}</b></div><div class="meter"><div class="f" style="width:${c.eq*100}%"></div>${np}</div>${pfRows(c.pfs)}${rangeH(c.rm)}<details class="src"><summary>How is their range worked out?</summary><p>${RANGE_HOW}</p></details>
 ${c.toCall>0?`<div class="row"><span>Pot odds</span><b>Call ${fmt(c.toCall)} to win ${fmt(c.potT)} → need ${pct(c.need)}</b></div>`:''}
-${S.street&&S.street<3?`<div class="row"><span>Outs (if you are behind)</span><b>${c.outs} · next card ≈${Math.min(c.outs*2,100)}%${S.street===1?`, by river ≈${Math.min(c.outs*4,100)}%`:''}</b></div>`:''}
+${S.street&&S.street<3?`<div class="row"><span>Outs (if you are behind)</span><b>${c.outs} · ${hitT(c.outs,S.street)}</b></div>`:''}
 ${c.tex?`<div class="row"><span>Board</span><b>${c.tex.d} (${c.tex.wet})</b></div>`:''}
 ${c.spr!=null?`<div class="row"><span>Stack-to-pot ratio</span><b>${c.spr.toFixed(1)}</b></div>`:''}
 <div class="adv">${c.adv}</div><p class="whyp"><b>Why:</b> ${c.why}</p>${S.hp?'<p class="note">Profiles are hidden, so the coach assumes a balanced player. If your read says otherwise, trust it: a good adjustment can still be graded as a mistake here.</p>':''}<p class="note">Equity comes from simulating thousands of run-outs. Real opponents' ranges vary, so treat it as a guide.</p>${termsH(c.terms)}`}
@@ -748,7 +800,9 @@ if(Math.random()<.55){const near=[...s.R,...s.C];h=pick(near);if(Math.random()<.
 else{const d=shuffled();h=cls(d[0],d[1])}
 Object.assign(PD,{s,h,cards:cardsFor(h),ans:null});renderPre()}
 function correctPre(s,h){return s.R.has(h)?'raise':s.C.has(h)?'call':'fold'}
-function answerPre(a){if(PD.ans)return;PD.ans=a;PD.total++;const ok=a===correctPre(PD.s,PD.h);if(ok){PD.right++;PD.streak++;PD.best=Math.max(PD.best,PD.streak)}else PD.streak=0;preRecord(ok,a);renderPre()}
+const altPre=(s,h)=>s.ai||!s.x?[]:['raise','call','fold'].filter(a=>a!==correctPre(s,h)&&s.x[a].has(h));
+const okPre=(s,h,a)=>a===correctPre(s,h)||altPre(s,h).includes(a);
+function answerPre(a){if(PD.ans)return;PD.ans=a;PD.total++;const ok=okPre(PD.s,PD.h,a);if(ok){PD.right++;PD.streak++;PD.best=Math.max(PD.best,PD.streak)}else PD.streak=0;preRecord(ok,a);renderPre()}
 const BEHIND={utg:5,hj:4,co:3,btn:2,sb:1};
 function plainSpot(s){if(s.kind==='rfi')return 'Everyone before you folded. You can be the first to raise (open) or fold. '+BEHIND[s.id]+' player'+(BEHIND[s.id]>1?'s':'')+' still act after you, and any of them can wake up with a strong hand.';
 return s.id==='bb'?'The button raised to 2.5bb and the small blind folded. You are last to act. You can fold, call 1.5bb more (you already have 1bb in), or re-raise (3-bet).':'The cutoff raised to 2.5bb. Only the two blinds act after you. You can fold, call 2.5bb, or re-raise (3-bet).'}
@@ -767,6 +821,7 @@ return {k:'trash',dom:true,t:h+' is unconnected and offsuit. It rarely makes a s
 function whyPre(s,h,cor,ch){const ht=handType(h),pr=(nComb(s.R)/13.26).toFixed(0),pc=((nComb(s.R)+nComb(s.C))/13.26).toFixed(0),out=[];let w;
 if(s.kind==='rfi')w=cor==='raise'?ht.t+' From this seat you open about '+pr+'% of hands, and this one is good enough to be in that group: it wins more than it costs over many hands.':ht.t+' From this seat you open only about '+pr+'% of hands. '+(BEHIND[s.id]>=4?'With '+BEHIND[s.id]+' players left to act, someone often has a better hand.':'It would make money too rarely after the flop to be worth the raise.');
 else if(cor==='raise')w=ht.t+' '+(['big','mid'].includes(ht.k)||h==='AJs'||h==='KQs'?'It is strong enough to re-raise for value: worse hands call and pay you.':'Here it works as a 3-bet bluff: it can win the pot straight away, it holds cards that make the strongest hands less likely, and it still has a decent chance when called.');
+else if(cor==='call'&&altPre(s,h).includes('raise'))w=ht.t+' Calling keeps their weaker hands in and lets you see a flop cheaply. A 3-bet works too: it can win the pot straight away and builds a bigger one when you are called.';
 else if(cor==='call')w=ht.t+' It does well enough against their range to continue, but re-raising would mostly fold out the worse hands you beat and get called by better ones. Calling keeps their weaker hands in.';
 else w=ht.t+' The '+(s.id==='bb'?'button':'cutoff')+(s.ai&&PF[s.ai]&&PF[s.ai].hc>1?' opens far more hands than most, but this one is still too weak to continue.':' opens only its better hands, so this one is behind too often.')+' You continue with about '+pc+'% of hands here, and this is not one of them.';
 out.push(['Why '+(cor==='raise'&&s.kind==='face'?'3-bet':cor),w]);
@@ -783,8 +838,8 @@ if(PD.ans)document.getElementById('pnext').onclick=newPre;else A.querySelectorAl
 const sc='<div class="stats"><div><b>'+PD.right+'/'+PD.total+'</b><span>Correct</span></div><div><b>'+(PD.total?Math.round(PD.right/PD.total*100):0)+'%</b><span>Accuracy</span></div><div><b>'+PD.streak+'</b><span>Streak (best '+PD.best+')</span></div></div>';
 const F=document.getElementById('pfb'),spot='<div class="fb"><h3>This spot in plain words</h3><p style="margin:0">'+plainSpot(s)+'</p>'+(s.ait?'<p style="margin:8px 0 0">'+(PF[s.ai]?pfB(s.ai)+' ':'')+esc(s.ait)+'</p>':'')+'</div>';
 if(!PD.ans){F.innerHTML=sc+spot+termsH(preTerms(s,null))+SRC;return}
-const cor=correctPre(s,PD.h),ok=PD.ans===cor,nm={fold:'fold',call:'call',raise:s.kind==='rfi'?'raise':'3-bet'};
-F.innerHTML=sc+'<div class="fb '+(ok?'good':'leak')+'"><h3>'+(ok?'Correct':'Not quite')+': '+nm[cor]+'</h3><div class="why">'+whyPre(s,PD.h,cor,PD.ans).map(([t,p])=>'<h4>'+t+'</h4><p>'+p+'</p>').join('')+'</div></div>'+legH(s)+gridH(s,PD.h)+termsH(preTerms(s,handType(PD.h)))+SRC}
+const cor=correctPre(s,PD.h),ok=okPre(s,PD.h,PD.ans),also=altPre(s,PD.h),nm={fold:'fold',call:'call',raise:s.kind==='rfi'?'raise':'3-bet'};
+F.innerHTML=sc+'<div class="fb '+(ok?'good':'leak')+'"><h3>'+(ok?'Correct':'Not quite')+': '+(ok&&PD.ans!==cor?nm[PD.ans]+' is fine here':nm[cor])+'</h3>'+(also.length?'<p><b>'+[cor,...also].map(a=>nm[a]).join(' or ')+'</b>: solvers mix these with '+PD.h+', so each counts as correct. The most common choice is '+nm[cor]+'.</p>':'')+'<div class="why">'+whyPre(s,PD.h,cor,ok?cor:PD.ans).map(([t,p])=>'<h4>'+t+'</h4><p>'+p+'</p>').join('')+'</div></div>'+legH(s)+gridH(s,PD.h)+termsH(preTerms(s,handType(PD.h)))+SRC}
 
 // ---------- odds drill ----------
 const OD={right:0,total:0};
@@ -808,8 +863,9 @@ F.innerHTML=sc+`<div class="fb ${close?'ok':ok?'good':'leak'}"><h3>${close?'Clos
 <div class="row"><span>Your outs (if you are behind)</span><b>${n}${o.guess!=null?` (you said ${o.guess})`:''}</b></div>
 ${n?`<div class="cards" style="flex-wrap:wrap;margin:6px 0 10px">${o.oc.map(c=>cardH(c,'sm')).join('')}</div>`:''}
 <div class="row"><span>Rule of 2 and 4</span><b>Next card ≈${Math.min(n*2,100)}%${fl?` · by river ≈${Math.min(n*4,100)}%`:''}</b></div>
+<div class="row"><span>Exact chance</span><b>${hitT(n,fl?1:2)}</b></div>${fl&&n>8?'<p class="note">With more than 8 outs, ×4 comes out too high, so use the exact figure.</p>':''}
 <div class="row"><span>Simulated equity</span><b>${pct(o.eq)} vs a betting range</b></div>
-${o.pf?pfRows([{n:'Villain',pf:o.pf}]):''}${rangeH(o.rm)}<p class="note">${o.pf?'With a profile on, the figures below are adjusted for that style. ':''}The villain is assumed to have raised before the flop (a typical button range, about 49% of hands) and to bet each hand as often as a typical player would: two pair or better 85% of the time, top pair 70%, a flush draw 55%, a straight draw 50%, nothing 20%. The simulation also assumes you see every card to the river. On the flop a single call only guarantees the turn, so pros lean on the ×2 figure unless they expect to win more later (implied odds).</p>`+'<div class="fb"><h3>Why '+best+'</h3><p style="margin:0">'+oddsWhy(o)+'</p></div>'+termsH(['Outs','Pot odds','Equity','Rule of 2 and 4','Betting range','Implied odds'])}
+${o.pf?pfRows([{n:'Villain',pf:o.pf}]):''}${rangeH(o.rm)}<p class="note">${o.pf?'With a profile on, the figures below are adjusted for that style. ':''}The villain is assumed to have raised before the flop (a typical button range, about ${(nComb(PRE.open)/13.26).toFixed(0)}% of hands) and to bet each hand as often as a typical player would: two pair or better 85% of the time, top pair 70%, a flush draw 55%, a straight draw 50%, nothing 20%. The simulation also assumes you see every card to the river. On the flop a single call only guarantees the turn, so pros lean on the ×2 figure unless they expect to win more later (implied odds).</p>`+'<div class="fb"><h3>Why '+best+'</h3><p style="margin:0">'+oddsWhy(o)+'</p></div>'+termsH(['Outs','Pot odds','Equity','Rule of 2 and 4','Betting range','Implied odds'])}
 
 function callWhy(eq,need,bet,win){const ev=eq*win-(1-eq)*bet;
 return 'You put in '+fmt(bet)+' to win '+fmt(win)+'. If you played this exact spot 100 times, you would win about '+Math.round(eq*100)+' of them and need to win '+Math.round(need*100)+' to break even. '+(Math.abs(eq-need)<.03?'That is within the margin of error, so it comes down to your read: call if they bluff often, fold if they rarely do.':ev>=0?'So calling earns about +'+ev.toFixed(1)+'bb each time on average'+(eq<.5?', even though you lose this hand more often than not.':'.'):'So calling loses about '+Math.abs(ev).toFixed(1)+'bb each time on average. Folding costs nothing more.')}
@@ -885,7 +941,8 @@ if(ok){if(i>=0){P.mist.splice(i,1);P.pre.fixed=(P.pre.fixed||0)+1}}
 else{const w=whyPre(s,h,cor,a);const m={t:Date.now(),s:s.id,h,a,c:cor,w:w[0][1],x:(w.find(z=>z[0].startsWith('Why not'))||[])[1]||'',n:1};if(i>=0){m.n=(P.mist[i].n||1)+1;P.mist.splice(i,1)}P.mist.unshift(m);if(P.mist.length>MAXM)P.mist.pop()}
 save('profile')}
 function mistH(m){const s=SCN.find(x=>x.id===m.s),nm={fold:'Fold',call:'Call',raise:s&&s.kind==='rfi'?'Raise':'3-bet'};
-return '<div class="mist"><div class="mh"><b class="hand">'+esc(m.h)+'</b><span>'+esc(s?s.pos:'')+'</span>'+(m.n>1?'<span class="tag leak">missed '+m.n+'×</span>':'')+'</div><p><span class="tag leak">You: '+nm[m.a]+'</span> <span class="tag good">Correct: '+nm[m.c]+'</span></p><p style="font-size:15px"><b>Why '+nm[m.c].toLowerCase()+':</b> '+esc(m.w)+'</p>'+(m.x?'<p style="font-size:15px"><b>Why not '+nm[m.a].toLowerCase()+':</b> '+esc(m.x)+'</p>':'')+'<p class="note">'+when(m.t)+'</p></div>'}
+const now=s?correctPre(s,m.h):m.c,fine=s&&okPre(s,m.h,m.a);if(now!==m.c||fine){const w=whyPre(s,m.h,now,m.a);m={...m,c:now,w:w[0][1],x:fine?'':(w.find(z=>z[0].startsWith('Why not'))||[])[1]||''}}
+return '<div class="mist"><div class="mh"><b class="hand">'+esc(m.h)+'</b><span>'+esc(s?s.pos:'')+'</span>'+(m.n>1?'<span class="tag leak">missed '+m.n+'×</span>':'')+'</div><p><span class="tag leak">You: '+nm[m.a]+'</span> <span class="tag good">Correct: '+nm[m.c]+'</span></p>'+(fine?'<p style="font-size:15px"><b>Your answer was fine.</b> The chart has been corrected since. Drill it once to clear it.</p>':'')+'<p style="font-size:15px"><b>Why '+nm[m.c].toLowerCase()+':</b> '+esc(m.w)+'</p>'+(m.x?'<p style="font-size:15px"><b>Why not '+nm[m.a].toLowerCase()+':</b> '+esc(m.x)+'</p>':'')+'<p class="note">'+when(m.t)+'</p></div>'}
 function renderPmist(){const el=document.getElementById('pmist');if(!el)return;const by=P.pre.by||{};
 const rows=SCN.filter(s=>by[s.id]&&by[s.id].t).map(s=>{const b=by[s.id],a=Math.round(b.r/b.t*100);return '<tr><td>'+s.pos+'</td><td>'+b.t+'</td><td class="'+(a>=80?'pos':'neg')+'">'+a+'%</td></tr>'}).join('');
 el.innerHTML='<h2>Your preflop mistakes</h2><p class="note">'+saveNote()+' A hand leaves this list once you answer it correctly.</p>'+
@@ -998,10 +1055,15 @@ el.querySelectorAll('button[data-r]').forEach(b=>b.onclick=()=>{const id=b.datas
 // ---------- full table (6-max) ----------
 const TP=['btn','sb','bb','utg','hj','co'],TPN={btn:'BTN',sb:'SB',bb:'BB',utg:'UTG',hj:'HJ',co:'CO'},TNAMES=['You','Ava','Ben','Cleo','Dev','Esme'];
 const EARLY=new Set(['utg','hj']),SC=id=>SCN.find(s=>s.id===id),inter=(a,b)=>{const s=new Set();for(const x of a)if(b.has(x))s.add(x);return s};
-const P4=parse('KK+,AKs'),C4=parse('QQ,JJ,AKo,AQs'),PSH=parse('KK+,AKs'),CSH=parse('QQ+,AKs,AKo');
-const DEF={};function defSets(pos,op){const k=pos+':'+op;if(DEF[k])return DEF[k];let R3,C;
-if(pos==='bb'){R3=SC('bb').R;C=SC('bb').C}else if(pos==='sb'){R3=SC('bvc').R;C=new Set()}else{R3=SC('bvc').R;C=SC('bvc').C}
-if(EARLY.has(op)){R3=PRE.b4;if(pos==='bb'){const keep=x=>x[0]===x[1]||x[2]==='s'||(R.indexOf(x[1])>=8)||(x[0]==='A'&&R.indexOf(x[1])>=7);C=minus(new Set([...SC('bb').C,...SC('bb').R].filter(keep)),R3)}else C=minus(inter(C,SC(op).R),R3)}return DEF[k]={R3,C}}
+const defSets=(pos,op)=>rg(RG[pos+':'+op]?pos+':'+op:'limp');
+// which chart applies once there has been a raise
+function preSet(x){if(x.nr===1)return defSets(x.pos,x.opener);
+if(x.nr===2){if(x.amOpener){const k='v3:'+x.pos+':'+(x.agg==='sb'||x.agg==='bb'?'bl':'ip');return rg(RG[k]?k:RG['v3:'+x.pos+':bl']?'v3:'+x.pos+':bl':'v3:btn:bl')}return rg(x.vol?'sq':x.opener==='btn'||x.opener==='sb'?'coldL':'cold')}
+return rg(x.nr===3&&x.rz&&!x.amOpener?'v4':'v5')}
+const inSet=(d,c)=>d.R3.has(c)?'raise':d.C.has(c)?'call':'fold';
+// other plays solvers also choose with this hand, so they are not graded as mistakes
+function preAlt(c,x){if(x.nr===0&&x.bb||x.nr===1&&x.amOpener||x.apf&&PF[x.apf].hc<.75)return [];const w=tPre(c,x),s=x.nr===0?SC(x.pos):null,d=s?{R3:s.R,C:s.C,x:s.x}:preSet(x),b=inSet(d,c);
+return ['raise','call','fold'].filter(a=>a!==w&&(d.x[a].has(c)||a===b))}
 const SPOS=[[50,86],[12,68],[12,27],[50,12],[88,27],[88,68]];
 let T=null,tid=0;const TG={fixed:null,cash:null},TB={fixed:Math.random()*6|0};
 const NEWN=['Finn','Gia','Hugo','Iris','Jay','Kai','Lena','Milo','Nora','Omar','Pia','Rex','Sami','Tess','Uma','Vic'];
@@ -1018,12 +1080,11 @@ const post=(q,a)=>{a=Math.min(a,q.stack);q.stack-=a;q.bet=a;q.tot=a;if(q.stack<=
 notes.forEach(tlg);tlg('New hand. You are '+PNAME[TPN[tpos(0)]].toLowerCase()+' ('+TPN[tpos(0)]+')'+(cash?' with '+fmt(T.p[0].stack):'')+'.');
 const u=tSeat('utg');T.to=tNeeds(T.p[u])?u:tNext(u);if(T.to<0){tEnd();return}tStep()}
 function tCtx(s){const p=T.p[s],pos=tpos(s),me=p.stack+p.bet,ot=T.p.filter(q=>q!==p&&!q.folded).map(q=>q.stack+q.bet);
-return {pos,nr:T.nr,toCall:Math.min(T.cur-p.bet,p.stack),opener:T.opener>=0?tpos(T.opener):null,amOpener:T.opener===s,limpers:T.limpers,callers:T.callers,bb:pos==='bb',eff:Math.min(me,ot.length?Math.max(...ot):me),...(s?{pf:p.pf}:{apf:T.nr>0?(T.p[T.nr===1?T.opener:T.aggS]||{}).pf:null,hop:behM(T.p.filter(q=>q.i&&!q.folded&&!q.acted).map(q=>q.pf))})}}
+return {pos,nr:T.nr,toCall:Math.min(T.cur-p.bet,p.stack),opener:T.opener>=0?tpos(T.opener):null,amOpener:T.opener===s,agg:T.aggS>=0?tpos(T.aggS):null,vol:p.vol,rz:p.rz,limpers:T.limpers,callers:T.callers,bb:pos==='bb',eff:Math.min(me,ot.length?Math.max(...ot):me),...(s?{pf:p.pf}:{apf:T.nr>0?(T.p[T.nr===1?T.opener:T.aggS]||{}).pf:null,hop:behM(T.p.filter(q=>q.i&&!q.folded&&!q.acted).map(q=>q.pf))})}}
 function tPre(c,x){let a;const pp=x.pf?PF[x.pf]:heroP(x);if(pp)return pfPre(c,x,pp);
 if(x.nr===0)a=x.bb?(PRE.strong.has(c)?'raise':'check'):SC(x.pos).R.has(c)?'raise':'fold';
-else if(x.nr===1){if(x.amOpener)a='call';else{const d=defSets(x.pos,x.opener);a=d.R3.has(c)?'raise':d.C.has(c)?'call':'fold'}}
-else if(x.nr===2)a=x.amOpener?(PRE.b4.has(c)?'raise':PRE.c3.has(c)?'call':'fold'):(P4.has(c)?'raise':C4.has(c)?'call':'fold');
-else a=PSH.has(c)?'raise':CSH.has(c)?'call':'fold';
+else if(x.nr===1&&x.amOpener)a='call';
+else a=inSet(preSet(x),c);
 if(a==='fold'&&x.toCall<=0)a='check';return a}
 function tPreSize(x,cur){const ip=!(x.pos==='sb'||x.pos==='bb');
 if(x.nr===0)return x.bb?3.5+x.limpers:(x.pos==='sb'?3:2.5)+x.limpers;if(x.nr===1)return r2((ip?3:4)*cur+x.callers*cur);if(x.nr===2)return r2(2.3*cur);return 999}
@@ -1047,7 +1108,7 @@ if(t==='fold'){p.folded=true;p.la='Folded';tlg(nm+' fold'+v+'.')}
 else if(t==='check'){p.la='Check';tlg(nm+' check'+v+'.')}
 else if(t==='call'){const a=Math.min(T.cur-p.bet,p.stack);p.stack-=a;p.bet+=a;p.tot+=a;p.vol=true;p.la='Call '+fmt(p.bet);if(T.street===0){if(T.nr===0)T.limpers++;else T.callers++}tlg(nm+' call'+v+' '+fmt(a)+'.')}
 else{to=Math.min(to,p.stack+p.bet);const wasBet=T.cur===0,add=to-p.bet;p.stack-=add;p.tot+=add;p.bet=to;p.vol=true;
-if(to>T.cur){T.minR=Math.max(T.minR,to-T.cur);T.cur=to;T.aggS=s;T.p.forEach(q=>{if(q!==p)q.acted=false});if(T.street===0){T.nr++;if(T.nr===1)T.opener=s;T.callers=0}}
+if(to>T.cur){T.minR=Math.max(T.minR,to-T.cur);T.cur=to;T.aggS=s;T.p.forEach(q=>{if(q!==p)q.acted=false});if(T.street===0){T.nr++;p.rz=true;if(T.nr===1)T.opener=s;T.callers=0}}
 p.la=(wasBet?'Bet ':'Raise to ')+fmt(to);tlg(nm+' '+(wasBet?'bet'+v:'raise'+v+' to')+' '+fmt(to)+'.')}
 if(p.stack<=0&&!p.folded&&!p.allin){p.stack=0;p.allin=true;p.la+=' (all-in)'}
 p.acted=true;T.ra.push([s,t,p.bet,p.stack,T.street]);
@@ -1095,31 +1156,34 @@ const preName=(a,nr)=>a==='raise'?PREN.raise[Math.min(nr,3)]:PREN[a];
 function tCoach(){const h=T.p[0],x=tCtx(0),toCall=x.toCall,potT=tPot(),need=toCall>0?toCall/(potT+toCall):0,dead=new Set([...h.hole,...T.board]);
 const opp=T.p.filter(q=>q.i&&!q.folded&&(T.street>0||q.vol)),n=opp.length,fair=1/(n+1);
 const eq=n?equityM(h.hole,T.board,opp.map(q=>tSamp(q.W,dead)),T.street?1400:1100):null;
-const c0=cls(h.hole[0],h.hole[1]),made=T.street?NAMES[cat(ev(h.hole.concat(T.board)))]:(c0[0]===c0[1]?'Pocket pair '+c0:c0+(c0[2]==='s'?' (suited)':' (offsuit)'));
+const c0=cls(h.hole[0],h.hole[1]),made=T.street?handNm(h.hole,T.board):(c0[0]===c0[1]?'Pocket pair '+c0:c0+(c0[2]==='s'?' (suited)':' (offsuit)'));
 const oc=T.street&&T.street<3?outsOf(h.hole,T.board):[],outs=oc.length,tex=texture(T.board),behind=T.p.filter(q=>q.i&&!q.folded&&!q.allin&&!q.acted).length;
-let adv,why,chart=null;
-if(T.street===0){chart=tPre(c0,x);const ht=handType(c0).t,sz0=tPreSize(x,T.cur),sz=Math.min(sz0,h.stack+h.bet),nm=preName(chart,x.nr);
+let adv,why,chart=null,alt=[];const dk=drawK(h.hole,T.board);
+if(T.street===0){chart=tPre(c0,x);alt=preAlt(c0,x);const ht=handType(c0).t,sz0=tPreSize(x,T.cur),sz=Math.min(sz0,h.stack+h.bet),nm=preName(chart,x.nr);
 if(x.nr===0){if(x.bb){adv=chart==='raise'?'Raise to about '+fmt(sz)+'.':'Check.';why=chart==='raise'?ht+' It is strong enough to punish the limpers: raise and take control of the pot.':'Everyone limped in, so you see the flop for free. '+ht}
 else{const pr=Math.round(nComb(rz(SC(x.pos).R,x.hop||1))/13.26);adv=chart==='raise'?'Raise to '+fmt(sz)+' (open).':'Fold.';why=ht+' From '+PNAME[TPN[x.pos]].toLowerCase()+' the chart opens about '+pr+'% of hands, '+(chart==='raise'?'and this hand is in that range.':'and this hand is not.')+(chart!=='raise'&&behind>=3?' '+behind+' players still act after you, so someone often has a better hand.':'')+(x.limpers?' Someone limped in front of you: raise 1bb more per limper.':'')}}
 else{const who=TPN[x.opener];adv=chart==='raise'?(x.nr>=3?'Go all-in.':(x.nr===1?'3-bet':'4-bet')+' to about '+fmt(sz)+'.'):chart==='call'?'Call '+fmt(toCall)+'.':'Fold.';
 why=ht+(x.nr===1?' The '+who+' opened'+(EARLY.has(x.opener)?' from early position, which means a strong range, so you continue only with good hands.':'.'):x.nr===2?' Facing a 3-bet, ranges are strong, so only good hands continue.':' Facing a 4-bet or more, only premium hands continue.')+
-(chart==='raise'?' This hand is in the '+nm+' range: '+(PRE.big.has(c0)||PRE.strong.has(c0)?'strong enough to build the pot now.':'a re-raise that often wins right away and still has a chance when called.'):chart==='call'?' It plays well enough after the flop to call.':' It is behind their range too often to continue.')+
+(chart==='raise'?' This hand is in the '+nm+' range: '+(PRE.big.has(c0)||PRE.strong.has(c0)?'strong enough to build the pot now.':'a re-raise that often wins right away and still has a chance when called.'):chart==='call'?' It plays well enough after the flop to call.'+(x.vol&&x.nr===2?' You already called once, so the price is better.':''):' It is behind their range too often to continue.')+
 (x.eff<=15?' You have only about '+fmt(x.eff)+' effective. With stacks this short, pros move all-in or fold rather than make a small raise.':'')+(eq!=null?' Price: you need '+pct(need)+' and have about '+pct(eq)+' against '+(n>1?'the '+n+' players in':'their range')+'. The chart also counts position and the betting still to come, not just this price.':'')}}
 else{const valT=fair+(1-fair)*.3,rT=fair+(1-fair)*.4,mid=tex.wet==='dry'?.3:tex.wet==='medium'?.5:.7;
-if(toCall===0){if(eq>=valT){adv='Bet about '+tex.size+' of the pot (around '+fmt(Math.max(1,r2(potT*mid)))+').';why='You are likely ahead ('+pct(eq)+(n>1?' against '+n+' players, where an even share would be '+pct(fair):'')+'), so make worse hands pay. '+(tex.wet==='wet'?'The board has many draws, so bet bigger.':tex.wet==='dry'?'The board is dry, so a small bet is what worse hands still call.':'')}
-else if(eq>=fair*.9){adv='Check, or bet small.';why='A medium hand'+(n>1?' in a pot with '+n+' opponents':'')+': big bets only get called by better hands. Keep the pot small.'}
-else if(outs>=8&&n===1){adv='Semi-bluff about '+tex.size+' of the pot.';why='You have '+outs+' outs. A bet can win now, and if called you still hit about '+(T.street===1?Math.min(outs*4,100):outs*2)+'% of the time.'}
-else if(outs>=8){adv='Check (a small semi-bluff is possible).';why='You have '+outs+' outs, but with '+n+' opponents someone usually calls, so bluffing works less often. Take the free card.'}
+if(toCall===0){const noPr=['air','gut'].includes(classify(h.hole,T.board)),sz=fmt(Math.max(1,r2(potT*mid)));
+if(dk&&n===1){adv='Bet about '+tex.size+' of the pot (around '+sz+'), or check.';why=drawWhy(outs,T.street)}
+else if(dk){adv=eq>=fair*1.3?'Check, or bet about '+tex.size+' of the pot.':'Check.';why='You have a draw: '+outs+' cards improve you ('+hitT(outs,T.street)+'). With '+n+' opponents someone usually calls, so a bet wins the pot right away less often. '+(eq>=fair*1.3?'Your draw is strong enough that a bet is still reasonable.':'Take the free card.')}
+else if(eq>=valT){adv='Bet about '+tex.size+' of the pot (around '+fmt(Math.max(1,r2(potT*mid)))+').';why='You are likely ahead ('+pct(eq)+(n>1?' against '+n+' players, where an even share would be '+pct(fair):'')+'), so make worse hands pay. '+(tex.wet==='wet'?'The board has many draws, so bet bigger.':tex.wet==='dry'?'The board is dry, so a small bet is what worse hands still call.':'')}
+else if(eq>=fair*.9){adv='Check, or bet small.';why=noPr?'You have no pair yet, but your '+pct(eq)+' equity is decent. Big bets are mostly called by hands that beat you, so check, or bet small to make weaker hands fold.':'A medium hand'+(n>1?' in a pot with '+n+' opponents':'')+': big bets are mostly called by better hands. Keep the pot small.'}
 else{adv='Check.';why=n>1?'Little equity against '+n+' players. A bluff has to get every one of them to fold, which rarely happens.':'Little equity and few outs. Take the free card.'}}
 else if(eq>=rT){adv='Raise to about '+fmt(r2(2.8*T.cur))+'.';why='You are well ahead ('+pct(eq)+'). Raise to get more chips in while worse hands can still call.'}
 else if(Math.abs(eq-need)<.03){adv='Close spot: calling or folding are about equal.';why=callWhy(eq,need,toCall,potT)+(behind?' '+behind+' player'+(behind>1?'s':'')+' behind you can still raise, so lean towards folding.':'')}
 else if(eq>=need){adv='Call.';why=callWhy(eq,need,toCall,potT)+(behind?' Note: '+behind+' player'+(behind>1?'s':'')+' can still act behind you.':'')}
 else{adv='Fold.';why=callWhy(eq,need,toCall,potT)}}
 const terms=T.street===0?['6-max','Position','Open','3-bet','Range',...(toCall>0?['Pot odds','Equity']:[])]:['Equity','Range',...(toCall>0?['Pot odds','Betting range']:['Value bet','Bluff']),...(T.street<3?['Outs','Semi-bluff']:[]),'Board texture'];
+if(alt.length)why+=' '+alt.map(a=>({raise:x.nr?'Re-raising':'Opening',call:'Calling',fold:'Folding'})[a]).join(' or ').replace(/ or ([A-Z])/,(m,q)=>' or '+q.toLowerCase())+' is also fine: solvers mix their play with this hand.';
 if(!T.street){if(x.apf)why+=' This is adjusted for the raiser, who plays as a '+PF[x.apf].n.toLowerCase()+': continue with '+(PF[x.apf].hc<1?'fewer':'more')+' hands than the standard chart.';else if(x.nr===0&&!x.bb&&x.hop!==1)why+=' The range is a little '+(x.hop>1?'wider':'tighter')+' than standard because of the players behind you.'}
-return aiCoach({eq,need,toCall,potT,n,fair,opp:opp.map(q=>({i:q.i,pos:TPN[tpos(q.i)],nm:q.n,la:q.la,rm:rangeMix(q.W,dead,T.board)})),chart,adv,why,outs,made,tex,terms,nr:x.nr,eff:x.eff,spr:Math.max(0,x.eff-h.bet)/Math.max(1,potT)},opp.map(q=>({n:q.n,pf:q.pf,W:q.W})),T.board,dead,potT)}
+return aiCoach({eq,need,toCall,potT,n,fair,opp:opp.map(q=>({i:q.i,pos:TPN[tpos(q.i)],nm:q.n,la:q.la,rm:rangeMix(q.W,dead,T.board)})),chart,alt,draw:dk,adv,why,outs,made,tex,terms,nr:x.nr,eff:x.eff,spr:Math.max(0,x.eff-h.bet)/Math.max(1,potT)},opp.map(q=>({n:q.n,pf:q.pf,W:q.W})),T.board,dead,potT)}
 function tJudge(o,c){const t=o.t;
 if(T.street===0){const w=c.chart,nm=a=>preName(a,c.nr);if(t===w)return ['good','Matches the chart: '+nm(w)+'.'];
+if(c.alt&&c.alt.includes(t))return ['good','Also fine: '+nm(w)+' and '+nm(t)+' are both good with this hand.'];
 if(t==='call'&&c.nr===0&&w!=='check')return ['leak','Limping. When it is folded to you, the chart raises or folds.'];
 if(t==='raise'&&w==='check')return ['ok','A raise over limpers with a hand the chart would check. Fine now and then.'];
 return ['leak','The chart says '+nm(w)+' here, not '+nm(t)+'. '+c.adv]}
@@ -1128,10 +1192,11 @@ if(c.toCall>0){const E=pct(c.eq),N=pct(c.need),d=c.eq-c.need,close=Math.abs(d)<.
 if(t==='fold')return close?['good','Close spot: either is fine. '+E+' equity vs '+N+' needed.'+EV]:d>0?['leak','You needed '+N+' and had about '+E+', so calling was profitable.'+EV]:['good','Right: '+E+' equity is short of the '+N+' needed.'+EV];
 if(t==='call')return close?['good','Close spot: either is fine. '+E+' equity vs '+N+' needed.'+EV]:d>0?['good','Good price: '+E+' equity vs '+N+' needed.'+EV]:['leak','Called needing '+N+' with only about '+E+'.'+EV];
 return c.eq>=rT?['good','Raising for value with a strong hand.']:c.outs>=8&&c.n===1?['ok','Semi-bluff raise: you have outs if called.']:c.n>1?['leak','Raising light into several players rarely works: someone usually has a real hand.']:['ok','Bluff raise. Use sparingly.']}
+if(c.draw&&t==='check')return ['good','Checking a draw is fine: you see the next card for free.'];if(c.draw)return c.n===1||c.eq>=c.fair*1.3?['good','Semi-bluff with a strong draw: you can win now or improve.']:['ok','Semi-bluff into several players. It works less often multiway.'];
 if(t==='check')return c.eq>=valT+.07?['leak','Missed value. You were ahead ('+pct(c.eq)+'), so bet and make worse hands pay.']:['good','Checking keeps the pot small with a medium or weak hand.'];
 if(c.eq>=valT-.1)return ['good','Value bet.'];if(c.outs>=8)return c.n===1?['good','Semi-bluff with a draw: a good time to bet.']:['ok','Semi-bluff into several players. It works less often multiway.'];
 return c.n>1?['leak','Bluffing into '+c.n+' players rarely works: every one of them has to fold.']:['ok','Pure bluff. Fine now and then, costly as a habit.']}
-const BOT_HOW='Before the flop each bot follows the same charts as the preflop drill. Folded to it, it opens only the hands in its seat\'s opening range: tightest under the gun, widest on the button. Facing a raise, it 3-bets or calls with the defence ranges, much tighter against an under-the-gun or hijack open. Against a 3-bet it 4-bets QQ+, AK and A5s and calls with good pairs and suited hands. Against a 4-bet only QQ+ and AK continue. After the flop it sorts its hand into a group (two pair or better, top pair, a draw, nothing, and so on) and acts with that group\'s typical frequency. For example, it bets two pair or better 85% of the time and nothing 20%, and calls with top pair 90% of the time. It bluffs and calls with weak hands much less when several players are in the pot, and calls less against big bets. Bet sizes follow the board: about a third of the pot on dry boards, two-thirds on wet ones. The frequencies are random, so a bot does not always play the same hand the same way. The coach estimates their ranges from these exact frequencies, so its reads are accurate against the bots. Real players vary more.';
+const BOT_HOW='Before the flop each bot follows the same charts as the preflop drill. Folded to it, it opens only the hands in its seat\'s opening range: tightest under the gun, widest on the button. Facing a raise, it uses the chart for its own seat against the raiser\'s seat, much tighter against an early raise. Against a 3-bet it 4-bets its strongest hands plus a few bluffs, and calls with good pairs and suited hands. Against a 4-bet it goes all-in with QQ+ and AK offsuit and calls with a few strong hands. The charts are simplified from what several published solver charts agree on. After the flop it sorts its hand into a group (two pair or better, top pair, a draw, nothing, and so on) and acts with that group\'s typical frequency. For example, it bets two pair or better 85% of the time and nothing 20%, and calls with top pair 90% of the time. It bluffs and calls with weak hands much less when several players are in the pot, and calls less against big bets. Bet sizes follow the board: about a third of the pot on dry boards, two-thirds on wet ones. The frequencies are random, so a bot does not always play the same hand the same way. The coach estimates their ranges from these exact frequencies, so its reads are accurate against the bots. Real players vary more.';
 function curT(){return sessT('fixed')}
 function sessT(m){const id=m==='cash'?P.curC:P.curT;return P.sessions.find(s=>s.id===id)||null}
 function newSessionT(m){const cash=m==='cash',id=Date.now().toString(36)+(cash?'c':'t'),mm=cash?'c':'t';const s={id,m:mm,name:(cash?'Cash game session ':'Table session ')+(P.sessions.filter(x=>x.m===mm).length+1),start:Date.now(),end:Date.now(),hands:0,net:0,dec:0,good:0,leaks:0};P.sessions.unshift(s);if(cash)P.curC=id;else P.curT=id;HANDS[id]=[];return s}
@@ -1162,7 +1227,7 @@ C.innerHTML='<h3>Coach</h3>'+st+'<div class="row"><span>Your hand</span><b>'+c.m
 (c.opp.length?'<div class="mix"><div class="mt">Players in the hand</div>'+c.opp.map(o=>'<div class="row" style="padding:4px 0"><span>'+o.pos+' · '+o.nm+(o.la?' · '+esc(o.la):'')+'</span><b>'+(o.rm&&!o.rm.mix?'range ≈ '+Math.round(o.rm.share*100)+'% of hands':'')+'</b></div>').join('')+'</div>':'')+pfRows(c.pfs)+
 (last&&last.rm&&last.rm.mix?'<p class="mt" style="margin:8px 0 2px">'+last.pos+' '+last.nm+' (the bettor)</p>'+rangeH(last.rm):'')+
 (c.toCall>0&&(T.street>0||c.nr>0)?'<div class="row"><span>Pot odds</span><b>Call '+fmt(c.toCall)+' to win '+fmt(c.potT)+' → need '+pct(c.need)+'</b></div>':'')+
-(T.street&&T.street<3?'<div class="row"><span>Outs (if you are behind)</span><b>'+c.outs+' · next card ≈'+Math.min(c.outs*2,100)+'%'+(T.street===1?', by river ≈'+Math.min(c.outs*4,100)+'%':'')+'</b></div>':'')+
+(T.street&&T.street<3?'<div class="row"><span>Outs (if you are behind)</span><b>'+c.outs+' · '+hitT(c.outs,T.street)+'</b></div>':'')+
 (c.tex?'<div class="row"><span>Board</span><b>'+c.tex.d+' ('+c.tex.wet+')</b></div>':'')+
 '<div class="adv">'+c.adv+'</div><p class="whyp"><b>Why:</b> '+c.why+'</p>'+(T.p.some(q=>q.hp)?'<p class="note">Profiles are hidden, so the coach assumes a balanced player. If your read says otherwise, trust it: a good adjustment can still be graded as a mistake here.</p>':'')+how+termsH(c.terms)}
 else C.innerHTML='<h3>Coach</h3>'+st+'<p class="note">'+(T.over?'Hand over. Check the review below the table, then deal the next one.':'Waiting for '+T.p[T.to].n+'.')+'</p>'+how;
@@ -1267,6 +1332,7 @@ if(c.toCall>0){const E=pct(c.eq),N=pct(c.need),d=c.eq-c.need,close=Math.abs(d)<.
 if(t==='fold')return close?['good','Close spot: either is fine. '+E+' equity vs '+N+' needed.'+EV]:d>0?['leak','You needed '+N+' and had about '+E+', so calling was profitable.'+EV]:['good','Right: '+E+' equity is short of the '+N+' needed.'+EV];
 if(t==='call')return close?['good','Close spot: either is fine. '+E+' equity vs '+N+' needed.'+EV]:d>0?['good','Good price: '+E+' equity vs '+N+' needed.'+EV]:['leak','Calling needs '+N+' and you have only about '+E+'.'+EV];
 return c.eq>=rT?['good','Raising for value: you are well ahead of their betting range.']:c.outs>=8?['ok','Semi-bluff raise: you have outs if called.']:['ok','Bluff raise. It can work, but their betting range has plenty of hands that continue.']}
+if(c.draw&&t==='check')return ['good','Checking a draw is fine: you see the next card for free.'];if(c.draw)return ['good','Semi-bluff with a strong draw: you can win now or improve.'];
 if(t==='check')return c.eq>=valT+.07?['leak','Missed value. You are ahead ('+pct(c.eq)+'), so bet and make worse hands pay.']:['good','Checking keeps the pot small with a medium or weak hand.'];
 if(c.eq>=valT-.1){if(c.eq>=valT&&c.pref&&o.sz!==c.pref)return ['ok','Right idea to bet for value, but on a '+c.wet+' board a '+(c.pref==='s'?'small':'bigger')+' bet usually works better.'];return ['good','Value bet: worse hands will call.']}
 if(c.outs>=8)return ['good','Semi-bluff with a draw: you can win now or improve.'];return ['ok','Pure bluff. Fine now and then, costly as a habit.']}
@@ -1283,10 +1349,10 @@ let toCall=0,vtxt,fr=0;
 if(sc==='ip'){for(let i=0;i<1326;i++)if(W[i])W[i]*=actProbs(classify(ALLC[i],board),0,0,true,pf).check;vtxt='The big blind checks to you.'}
 else{fr=R()<.5?.33:.75;toCall=Math.max(1,r2(pot*fr));for(let i=0;i<1326;i++)if(W[i])W[i]*=actProbs(classify(ALLC[i],board),0,0,true,pf).raise;vtxt='You check. The button bets '+fmt(toCall)+' ('+Math.round(fr*100)+'% of the pot).'}
 const eq=equity(hole,board,S_W(W,dead),3000),potT=r2(pot+toCall),need=toCall?toCall/(potT+toCall):0,outs=street<3?outsOf(hole,board).length:0,tex=texture(board),rm=rangeMix(W,dead,board);
-const pref=tex.wet==='dry'?'s':tex.wet==='wet'?'b':null,c={eq,need,toCall,potT,outs,n:1,fair:.5,pref,wet:tex.wet,...(pf?{fe:foldRate(W,dead,board,pf),fn:vn}:{})};
+const pref=tex.wet==='dry'?'s':tex.wet==='wet'?'b':null,dk=drawK(hole,board),noPr=['air','gut'].includes(classify(hole,board)),c={eq,need,toCall,potT,outs,draw:dk,n:1,fair:.5,pref,wet:tex.wet,...(pf?{fe:foldRate(W,dead,board,pf),fn:vn}:{})};
 const opts=sc==='ip'?[{t:'check',l:'Check'},{t:'raise',sz:'s',to:Math.max(1,r2(pot*.33)),l:'Bet 33% · '+fmt(Math.max(1,r2(pot*.33)))},{t:'raise',sz:'b',to:Math.max(1,r2(pot*.75)),l:'Bet 75% · '+fmt(Math.max(1,r2(pot*.75)))}]:[{t:'fold',l:'Fold'},{t:'call',l:'Call '+fmt(toCall)},{t:'raise',to:r2(toCall*3),l:'Raise to '+fmt(r2(toCall*3))}];
 const o=opts.map(x=>{const [k,m]=aiJ(x,c,spJudge(x,c),0);return [x.l,k,lossOf(x,c,k,false,toCall),m]});
-let why;if(sc==='ip')why=eq>=.65?'You are ahead of their checking range ('+pct(eq)+'), so bet and make worse hands pay. On a '+tex.wet+' board ('+tex.d+') pros usually bet '+tex.size+' of the pot.':eq>=.45?'A medium hand ('+pct(eq)+'). A bet is called mostly by better hands and folds out worse ones, so checking keeps the pot small and still lets you win at showdown.':outs>=8?'You have '+outs+' outs. A semi-bluff can win the pot now, and when called you still improve about '+(street===1?Math.min(outs*4,100):outs*2)+'% of the time.':'You have about '+pct(eq)+' and few outs. Their checking range still has pairs that call, so bluffing mostly burns chips. '+(street===3?'Check behind and see the showdown.':'Check and take the free card.');
+let why;if(sc==='ip')why=dk?drawWhy(outs,street):eq>=.65?'You are ahead of their checking range ('+pct(eq)+'), so bet and make worse hands pay. On a '+tex.wet+' board ('+tex.d+') pros usually bet '+tex.size+' of the pot.':eq>=.45?(noPr?'You have no pair yet, but your '+pct(eq)+' equity is decent. Big bets are mostly called by hands that beat you, so check, or bet small to make weaker hands fold.':'A medium hand ('+pct(eq)+'). A bet is called mostly by better hands and folds out worse ones, so checking keeps the pot small and still lets you win at showdown.'):'You have about '+pct(eq)+' and few outs. Their checking range still has pairs that call, so bluffing mostly burns chips. '+(street===3?'Check behind and see the showdown.':'Check and take the free card.');
 else why=callWhy(eq,need,toCall,potT)+(eq>=.7?' You are well ahead of their betting range, so raising gets more money in.':'');
 if(bluffy(c)){const F=c.fe(.5);if(F>=.45)why='You have about '+pct(eq)+' equity, but this player folds to a half-pot bet about '+pct(F)+' of the time, and a half-pot bluff only needs 33%. Bluffing makes money here.';else if(F<.33)why+=' This player folds to a half-pot bet only about '+pct(F)+' of the time, so a bluff loses money.'}
 return {...(pf?{pf,vn}:{}),sc,street,hole,board,line,vtxt,pot,potT,toCall,eq,need,outs,tex:{d:tex.d,wet:tex.wet,size:tex.size},o,why,mix:rm&&rm.mix,pos:sc==='ip'?'Button (BTN)':'Big blind (BB)'}}
@@ -1369,7 +1435,7 @@ try{if(x===hero)dec.push(hhGrade(t,r(nb),ok,n,ev.length));else if(ok&&gi[x]!=nul
 stk[x]-=nb-bet[x];bet[x]=nb;ev.push([x,t,r(nb),r(Math.max(0,stk[x])),street]);
 if(gi[x]!=null){const q=G.p[gi[x]];if(t==='fold'){q.folded=true;q.la='Folded'}sync(x);q.acted=true;if(t==='check')q.la='Check';
 if(t==='call'){q.vol=true;q.la='Call '+fmt(q.bet);if(!street){if(G.nr===0)G.limpers++;else G.callers++}}
-if(t==='raise'){q.vol=true;q.la=(G.cur===0?'Bet ':'Raise to ')+fmt(q.bet);if(q.bet>G.cur){G.minR=Math.max(G.minR,q.bet-G.cur);G.cur=q.bet;G.p.forEach(z=>{if(z!==q)z.acted=false});if(!street){G.nr++;if(G.nr===1)G.opener=gi[x];G.callers=0}}}}}
+if(t==='raise'){q.vol=true;q.la=(G.cur===0?'Bet ':'Raise to ')+fmt(q.bet);if(q.bet>G.cur){G.minR=Math.max(G.minR,q.bet-G.cur);G.cur=q.bet;G.p.forEach(z=>{if(z!==q)z.acted=false});if(!street){G.nr++;G.aggS=gi[x];q.rz=true;if(G.nr===1)G.opener=gi[x];G.callers=0}}}}}
 if(show){const fo=new Set(ev.filter(e=>e[1]==='fold').map(e=>e[0]));if(seats.filter(s=>!fo.has(s.n)).length<2)show=false}
 const hs=seats.find(s=>s.n===hero).st,net=stk[hero]+(cash!=null?cash:(won[hero]||0))-hs,hi=seats.findIndex(s=>s.n===hero),rot=seats.slice(hi).concat(seats.slice(0,hi)).map(s=>s.n),ix={};rot.forEach((x,i)=>ix[x]=i);
 const folded=new Set(ev.filter(e=>e[1]==='fold').map(e=>e[0])),wn=Object.keys(won),hand=x=>board.length===5&&cards[x]&&show?' with '+NAMES[cat(ev7(cards[x],board))].toLowerCase():'';

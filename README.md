@@ -9,7 +9,7 @@ A free, browser-based No-Limit Hold'em trainer with a live coach. No sign-up and
 - **Play hands:** heads-up against a bot, with a coach showing your equity, pot odds and the reason behind each recommendation.
 - **Full table:** 6-max, with everyone back to 100bb every hand.
 - **Cash game:** 6-max where stacks carry over between hands, with side pots and re-buys.
-- **Preflop drill:** opening and defending ranges for every seat, plus a list of the hands you got wrong.
+- **Preflop drill:** opening ranges for every seat, plus defending the big blind and the button. The 6-max 100bb charts are simplified from published solver charts, and hands that solvers play two ways accept both answers. Hands you get wrong are saved to a list.
 - **Odds drill:** practise counting outs and comparing them with the price.
 - **Spot trainer:** postflop decisions with the button against the big blind, graded by how many big blinds each option costs.
 - **Peek:** click the eye on any opponent's seat to see their cards mid-hand, even after they or you fold.
